@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   Check,
@@ -14,20 +14,28 @@ import {
   Snowflake,
   Sun,
   Tent,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import {
   caselle,
+  ETICHETTA_EXTRA_MAX,
+  etichettaExtra,
+  extraDaPrendere,
   giorniValidi,
   GIORNI_MAX,
   GIORNI_MIN,
   listaPerViaggio,
+  numeroExtra,
   TIPI_VIAGGIO,
   type Casella,
   type CategoriaDaPrendere,
+  type Di,
   type TipoViaggio,
   type Viaggio,
+  type VoceExtra,
 } from '../dominio/valigia'
+import { AggiuntaRapida } from './AggiuntaRapida'
 import { STAGIONI, type Stagione } from '../dominio/ambiente'
 import { Conferma } from './Conferma'
 import { Interruttore } from './Dashboard'
@@ -77,6 +85,14 @@ const infoCaselle: Record<
   },
 }
 
+/** Le scelte di "di chi è" per una voce aggiunta, la prima è il predefinito. */
+const sceltaDi: { di: Di; etichetta: string }[] = [
+  { di: 'entrambi', etichetta: 'Tutti e due' },
+  { di: 'jack', etichetta: 'Jack' },
+  { di: 'ale', etichetta: 'Ale' },
+  { di: 'comune', etichetta: 'Comune' },
+]
+
 const pulsanteGiorni =
   'grid size-11 place-items-center rounded-[11px] border border-bordo bg-white text-testo-tenue enabled:hover:bg-fondo disabled:opacity-40'
 
@@ -88,7 +104,7 @@ const pulsanteGiorni =
  * tra i telefoni; solo "Nascondi prese" resta nel cookie di ciascuno.
  */
 export function PaginaValigia({ onAvviso }: { onAvviso: (messaggio: string) => void }) {
-  const { stato, ricarica, cambiaViaggio, segna, prepara, ricomincia } = useValigia(onAvviso)
+  const { stato, ricarica, cambiaViaggio, segna, prepara, ricomincia, aggiungiExtra, togliExtra } = useValigia(onAvviso)
 
   if (stato.fase === 'caricamento') return <p className="p-2 text-testo-tenue">Carico la valigia…</p>
   if (stato.fase === 'errore') {
@@ -106,11 +122,21 @@ export function PaginaValigia({ onAvviso }: { onAvviso: (messaggio: string) => v
     )
   }
 
-  const { viaggio, spunte, inLista } = stato
-  const lista = listaPerViaggio(viaggio)
+  const { viaggio, spunte, inLista, extra } = stato
+  // Le voci aggiunte a mano in fondo, in una card sempre presente.
+  const lista = [...listaPerViaggio(viaggio), extraDaPrendere(extra)]
 
   return inLista ? (
-    <PassoLista viaggio={viaggio} lista={lista} spunte={spunte} onSegna={segna} onRicomincia={ricomincia} />
+    <PassoLista
+      viaggio={viaggio}
+      lista={lista}
+      spunte={spunte}
+      extra={extra}
+      onSegna={segna}
+      onAggiungiExtra={aggiungiExtra}
+      onTogliExtra={togliExtra}
+      onRicomincia={ricomincia}
+    />
   ) : (
     <PassoViaggio viaggio={viaggio} lista={lista} onCambia={cambiaViaggio} onPrepara={prepara} />
   )
@@ -228,7 +254,10 @@ interface PassoListaProps {
   viaggio: Viaggio
   lista: readonly CategoriaDaPrendere[]
   spunte: ReadonlySet<string>
+  extra: readonly VoceExtra[]
   onSegna: (chiave: string, presa: boolean) => void
+  onAggiungiExtra: (etichetta: string, di: Di) => Promise<void>
+  onTogliExtra: (voce: VoceExtra) => void
   onRicomincia: () => void
 }
 
@@ -236,9 +265,23 @@ interface PassoListaProps {
  * Secondo passo: in cima il riepilogo del viaggio, l'avanzamento e la legenda;
  * poi le card delle categorie; in fondo "Nuova valigia", con conferma.
  */
-function PassoLista({ viaggio, lista, spunte, onSegna, onRicomincia }: PassoListaProps) {
+function PassoLista({
+  viaggio,
+  lista,
+  spunte,
+  extra,
+  onSegna,
+  onAggiungiExtra,
+  onTogliExtra,
+  onRicomincia,
+}: PassoListaProps) {
   const [nascondiPrese, setNascondiPrese] = useInterruttore('projects_valigia_nascondi', false)
   const [conferma, setConferma] = useState(false)
+
+  const togli = (id: string) => {
+    const voce = extra.find((v) => v.id === numeroExtra(id))
+    if (voce) onTogliExtra(voce)
+  }
 
   // Si conta per casella: una voce di tutti e due vale due spunte.
   const tutte = lista.flatMap((c) => c.voci.flatMap(caselle))
@@ -312,6 +355,10 @@ function PassoLista({ viaggio, lista, spunte, onSegna, onRicomincia }: PassoList
             spunte={spunte}
             nascondiPrese={nascondiPrese}
             onSegna={onSegna}
+            {...(categoria.id === 'extra' && {
+              onTogli: togli,
+              piede: <AggiuntaExtra onAggiungi={onAggiungiExtra} />,
+            })}
           />
         ))}
       </div>
@@ -338,7 +385,10 @@ function PassoLista({ viaggio, lista, spunte, onSegna, onRicomincia }: PassoList
             window.scrollTo({ top: 0 })
           }}
         >
-          <p>Si tolgono tutte le spunte e si torna a scegliere giorni e tipo di viaggio.</p>
+          <p>
+            Si tolgono tutte le spunte, si cancellano le voci aggiunte per questo viaggio e si torna a scegliere giorni
+            e tipo di viaggio.
+          </p>
         </Conferma>
       )}
     </div>
@@ -360,6 +410,10 @@ interface CardCategoriaProps {
   spunte: ReadonlySet<string>
   nascondiPrese: boolean
   onSegna: (chiave: string, presa: boolean) => void
+  /** Solo per le voci aggiunte a mano: il pulsante per toglierne una, a fine riga. */
+  onTogli?: (id: string) => void
+  /** In fondo alla card, dopo le righe (il campo per aggiungere). */
+  piede?: ReactNode
 }
 
 /**
@@ -369,7 +423,7 @@ interface CardCategoriaProps {
  * casella sola, larga quanto le due. Una voce è presa quando lo sono tutte le
  * sue caselle.
  */
-function CardCategoria({ categoria, spunte, nascondiPrese, onSegna }: CardCategoriaProps) {
+function CardCategoria({ categoria, spunte, nascondiPrese, onSegna, onTogli, piede }: CardCategoriaProps) {
   const righe = categoria.voci.map((voce) => {
     const sue = caselle(voce)
     return {
@@ -390,12 +444,16 @@ function CardCategoria({ categoria, spunte, nascondiPrese, onSegna }: CardCatego
           {categoria.titolo}
           <IconeTipi tipi={categoria.tipi} />
         </span>
-        <span className={`text-sm ${completa ? 'font-semibold text-completo' : 'font-normal text-testo-tenue'}`}>
-          {prese}/{tutte.length}
-        </span>
+        {tutte.length > 0 && (
+          <span className={`text-sm ${completa ? 'font-semibold text-completo' : 'font-normal text-testo-tenue'}`}>
+            {prese}/{tutte.length}
+          </span>
+        )}
       </h3>
       {visibili.length === 0 ? (
-        <p className="px-3 py-2 text-sm text-testo-tenue">Tutto in valigia.</p>
+        <p className="px-3 py-2 text-sm text-testo-tenue">
+          {righe.length === 0 ? 'Niente di aggiunto.' : 'Tutto in valigia.'}
+        </p>
       ) : (
         <ul className="divide-y divide-bordo">
           {visibili.map(({ voce, caselle: sue, presa }) => (
@@ -419,11 +477,53 @@ function CardCategoria({ categoria, spunte, nascondiPrese, onSegna }: CardCatego
               {voce.quantita !== undefined && (
                 <span className="shrink-0 pr-1.5 text-sm font-semibold text-testo-tenue">×{voce.quantita}</span>
               )}
+              {onTogli && (
+                <button
+                  type="button"
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-testo-tenue hover:bg-fondo hover:text-pericolo"
+                  aria-label={`Togli ${voce.etichetta}`}
+                  title="Togli"
+                  onClick={() => onTogli(voce.id)}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
+      {piede && <div className="border-t border-bordo">{piede}</div>}
     </section>
+  )
+}
+
+/** Il campo per aggiungere una voce per questo viaggio, con accanto di chi è; la scelta resta per la prossima. */
+function AggiuntaExtra({ onAggiungi }: { onAggiungi: (etichetta: string, di: Di) => Promise<void> }) {
+  const [di, setDi] = useState<Di>('entrambi')
+  return (
+    <AggiuntaRapida
+      placeholder="Aggiungi qualcosa per questo viaggio"
+      etichetta="Nuova voce per questo viaggio"
+      lunghezzaMax={ETICHETTA_EXTRA_MAX}
+      onCrea={async (testo) => {
+        const etichetta = etichettaExtra(testo)
+        if (etichetta) await onAggiungi(etichetta, di)
+      }}
+      accanto={
+        <select
+          aria-label="Di chi è"
+          className="mr-2 min-h-9 shrink-0 rounded-lg border border-bordo bg-white px-2 text-sm focus:outline-2 focus:-outline-offset-1 focus:outline-salvia"
+          value={di}
+          onChange={(e) => setDi(e.target.value as Di)}
+        >
+          {sceltaDi.map(({ di, etichetta }) => (
+            <option key={di} value={di}>
+              {etichetta}
+            </option>
+          ))}
+        </select>
+      }
+    />
   )
 }
 

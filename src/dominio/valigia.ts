@@ -337,3 +337,61 @@ export function spunteValide(chiavi: Iterable<string>, catalogo: readonly Catego
   const note = chiaviNote(catalogo)
   return new Set([...chiavi].filter((k) => note.has(k)))
 }
+
+// Voci aggiunte a mano -------------------------------------------------------------
+
+/** Una voce aggiunta a mano per questo viaggio (tabella `valigia_extra`), cancellata da "Nuova valigia". */
+export interface VoceExtra {
+  id: number
+  etichetta: string
+  di: Di
+}
+
+export const ETICHETTA_EXTRA_MAX = 80
+const PREFISSO_EXTRA = 'extra-'
+const DI_VALIDI: readonly Di[] = ['entrambi', ...PERSONE, 'comune']
+
+/** L'etichetta di una voce aggiunta, ripulita dagli spazi e tagliata al massimo; null se è vuota. */
+export function etichettaExtra(testo: string): string | null {
+  const pulita = testo.replace(/\s+/g, ' ').trim().slice(0, ETICHETTA_EXTRA_MAX).trim()
+  return pulita || null
+}
+
+/** Una voce aggiunta letta dal database; null se l'etichetta non va, `di` sconosciuto vale "di tutti e due". */
+export function extraDaRiga(riga: { id: number; etichetta: string; di: string }): VoceExtra | null {
+  const etichetta = etichettaExtra(riga.etichetta)
+  if (etichetta === null) return null
+  return { id: riga.id, etichetta, di: DI_VALIDI.find((d) => d === riga.di) ?? 'entrambi' }
+}
+
+/** L'id da voce di catalogo: ci finiscono le chiavi delle spunte. */
+function idExtra(id: number): string {
+  return `${PREFISSO_EXTRA}${id}`
+}
+
+/** Le voci aggiunte come una categoria in più, in fondo: servono in ogni viaggio. */
+export function categoriaExtra(extra: readonly VoceExtra[]): Categoria {
+  return {
+    id: 'extra',
+    titolo: 'Per questo viaggio',
+    voci: extra.map((v) => ({ id: idExtra(v.id), etichetta: v.etichetta, di: v.di })),
+  }
+}
+
+/** Le chiavi delle caselle di una voce aggiunta, per toglierne le spunte quando si toglie. */
+export function chiaviExtra(voce: VoceExtra): string[] {
+  return caselle({ id: idExtra(voce.id), di: voce.di }).map((k) => k.chiave)
+}
+
+/** Il numero della voce aggiunta da un id della lista, o null se è una voce del catalogo. */
+export function numeroExtra(id: string): number | null {
+  if (!id.startsWith(PREFISSO_EXTRA)) return null
+  const n = Number(id.slice(PREFISSO_EXTRA.length))
+  return Number.isSafeInteger(n) ? n : null
+}
+
+/** La card delle voci aggiunte, pronta per la lista; c'è anche da vuota, per aggiungerne. */
+export function extraDaPrendere(extra: readonly VoceExtra[]): CategoriaDaPrendere {
+  const { id, titolo, voci } = categoriaExtra(extra)
+  return { id, titolo, tipi: [], voci: voci.map((v) => ({ id: v.id, etichetta: v.etichetta, di: v.di ?? 'entrambi', tipi: [] })) }
+}

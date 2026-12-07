@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { valigia, type CambioValigia, type StatoValigia } from '../dati'
 import { stagione } from '../dominio/ambiente'
-import type { Viaggio } from '../dominio/valigia'
+import { chiaviExtra, type Di, type Viaggio, type VoceExtra } from '../dominio/valigia'
 
 export type StatoPaginaValigia =
   | { fase: 'caricamento' }
@@ -12,10 +12,18 @@ export type StatoPaginaValigia =
 function applica(stato: StatoPaginaValigia, cambio: CambioValigia): StatoPaginaValigia {
   if (stato.fase !== 'pronto') return stato
   if (cambio.tipo === 'viaggio') return { ...stato, viaggio: cambio.viaggio, inLista: cambio.inLista }
+  if (cambio.tipo === 'extra-aggiunta') return { ...stato, extra: conExtra(stato.extra, cambio.voce) }
+  if (cambio.tipo === 'extra-tolta') return { ...stato, extra: stato.extra.filter((v) => v.id !== cambio.id) }
   const spunte = new Set(stato.spunte)
   if (cambio.presa) spunte.add(cambio.chiave)
   else spunte.delete(cambio.chiave)
   return { ...stato, spunte }
+}
+
+/** Aggiunge una voce una volta sola (arriva sia dal salvataggio sia dal tempo reale), in ordine di id. */
+function conExtra(extra: readonly VoceExtra[], voce: VoceExtra): VoceExtra[] {
+  if (extra.some((v) => v.id === voce.id)) return [...extra]
+  return [...extra, voce].sort((a, b) => a.id - b.id)
 }
 
 /**
@@ -94,9 +102,31 @@ export function useValigia(onAvviso: (messaggio: string) => void) {
   const ricomincia = () =>
     void salva(
       // Come nuova_valigia(): la stagione torna quella di oggi.
-      (s) => ({ ...s, viaggio: { ...s.viaggio, stagione: stagione(new Date()) }, spunte: new Set(), inLista: false }),
+      (s) => ({
+        ...s,
+        viaggio: { ...s.viaggio, stagione: stagione(new Date()) },
+        spunte: new Set(),
+        extra: [],
+        inLista: false,
+      }),
       () => valigia().nuova(),
     )
 
-  return { stato, ricarica, cambiaViaggio, prepara, segna, ricomincia }
+  /** Salva e poi mostra: serve l'id del database. Se non riesce l'errore arriva al campo, col testo conservato. */
+  const aggiungiExtra = async (etichetta: string, di: Di) => {
+    const voce = await valigia().aggiungiExtra(etichetta, di)
+    setStato((prima) => (prima.fase === 'pronto' ? { ...prima, extra: conExtra(prima.extra, voce) } : prima))
+  }
+
+  const togliExtra = (voce: VoceExtra) =>
+    void salva(
+      (s) => {
+        const spunte = new Set(s.spunte)
+        for (const chiave of chiaviExtra(voce)) spunte.delete(chiave)
+        return { ...s, spunte, extra: s.extra.filter((v) => v.id !== voce.id) }
+      },
+      () => valigia().togliExtra(voce),
+    )
+
+  return { stato, ricarica, cambiaViaggio, prepara, segna, ricomincia, aggiungiExtra, togliExtra }
 }

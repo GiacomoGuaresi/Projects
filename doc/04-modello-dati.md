@@ -123,9 +123,9 @@ Le occorrenze saltate (app non aperta per giorni) non si recuperano: si crea una
 
 **Dal completamento**: quando si spunta una faccenda di una ricorrenza con `dal_completamento`, l'app (e Nightstand) sposta `inizio` al giorno in cui è fatta e ricalcola `prossima` come prima occorrenza dopo quel giorno (`dopoCompletamento`). Le settimanali tengono i giorni scelti, le mensili e annuali prendono il giorno del completamento. Ogni 2 settimane il lunedì, fatta il mercoledì della settimana dopo: la prossima è il lunedì di 2 settimane dopo, non quello successivo. Togliere la spunta non la riporta indietro.
 
-## `projects.valigia` e `projects.valigia_spunte`
+## `projects.valigia`, `projects.valigia_spunte` e `projects.valigia_extra`
 
-La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql`.
+La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Le voci aggiunte a mano per un viaggio stanno in `valigia_extra`. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql` e `011_valigia_extra.sql`.
 
 `valigia`: **una riga sola** (creata dallo script), si legge e si modifica soltanto.
 
@@ -142,10 +142,19 @@ La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voc
 
 | Campo | Tipo | Vincoli / default | Note |
 |---|---|---|---|
-| chiave | text | PK, `^[a-z0-9-]+(_[ja])?$` | l'id della voce per le comuni, `id_j` / `id_a` per Jack e Ale; l'app ignora quelle non più nel catalogo |
+| chiave | text | PK, `^[a-z0-9-]+(_[ja])?$` | l'id della voce per le comuni, `id_j` / `id_a` per Jack e Ale (`extra-<id>` per le voci aggiunte); l'app ignora quelle di voci che non ci sono più |
 | presa_il | timestamptz | default `now()` | |
 
-Entrambe le tabelle sono nella pubblicazione **`supabase_realtime`**: i telefoni aperti ricevono subito spunte e cambi di viaggio.
+`valigia_extra`: una riga per **voce aggiunta a mano**, valida solo per questa valigia: "Nuova valigia" le cancella. Si aggiunge e si toglie, non si modifica; togliendola l'app toglie anche le sue spunte.
+
+| Campo | Tipo | Vincoli / default | Note |
+|---|---|---|---|
+| id | bigint | PK, identity | nelle spunte diventa `extra-<id>` |
+| etichetta | text | 1–80 caratteri, senza spazi in testa e in coda | |
+| di | text | `entrambi`, `jack`, `ale`, `comune`; default `entrambi` | di chi è, come le voci del catalogo |
+| creata_il | timestamptz | default `now()` | |
+
+Le tre tabelle sono nella pubblicazione **`supabase_realtime`**: i telefoni aperti ricevono subito spunte, voci aggiunte e cambi di viaggio.
 
 ## `projects.contatori`
 
@@ -168,7 +177,7 @@ Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminar
 | Funzione | Cosa fa |
 |---|---|
 | `projects.rinomina_progetto(vecchio text, nuovo text)` | aggiorna `progetto` su **tutte** le attività (completate comprese) il cui progetto corrisponde a `vecchio`, senza distinzione di maiuscole e minuscole. Una sola istruzione, quindi tutto o niente. `security invoker`, eseguibile solo da `authenticated`. Se `nuovo` coincide con un progetto esistente, i due progetti si uniscono. |
-| `projects.nuova_valigia()` | toglie tutte le spunte e riporta la valigia alla scelta del viaggio (`in_lista = false`) con la stagione di oggi (`stagione = null`), in una sola chiamata. `security invoker`, eseguibile solo da `authenticated`. |
+| `projects.nuova_valigia()` | toglie tutte le spunte e cancella le voci aggiunte e riporta la valigia alla scelta del viaggio (`in_lista = false`) con la stagione di oggi (`stagione = null`), in una sola chiamata. `security invoker`, eseguibile solo da `authenticated`. |
 
 ## Regole nel database (trigger)
 
