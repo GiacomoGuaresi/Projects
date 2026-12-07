@@ -3,12 +3,15 @@ import {
   ArrowRight,
   Check,
   EyeOff,
+  Flower2,
   Landmark,
+  Leaf,
   House,
   Minus,
   Mountain,
   Plus,
   RotateCcw,
+  Snowflake,
   Sun,
   Tent,
   type LucideIcon,
@@ -25,6 +28,7 @@ import {
   type TipoViaggio,
   type Viaggio,
 } from '../dominio/valigia'
+import { STAGIONI, type Stagione } from '../dominio/ambiente'
 import { Conferma } from './Conferma'
 import { Interruttore } from './Dashboard'
 import { useInterruttore } from './preferenze'
@@ -36,6 +40,13 @@ const infoTipi: Record<TipoViaggio, { etichetta: string; icona: LucideIcon }> = 
   rifugio: { etichetta: 'Rifugio', icona: House },
   citta: { etichetta: 'Città', icona: Landmark },
   campeggio: { etichetta: 'Campeggio', icona: Tent },
+}
+
+const infoStagioni: Record<Stagione, { etichetta: string; icona: LucideIcon }> = {
+  primavera: { etichetta: 'Primavera', icona: Flower2 },
+  estate: { etichetta: 'Estate', icona: Sun },
+  autunno: { etichetta: 'Autunno', icona: Leaf },
+  inverno: { etichetta: 'Inverno', icona: Snowflake },
 }
 
 /** Nome, sigla e colori delle caselle, come il pulsante dello stato: solo il fondo, chiaro da vuota e pieno da presa. */
@@ -112,7 +123,7 @@ interface PassoViaggioProps {
   onPrepara: () => void
 }
 
-/** Primo passo: quanti giorni e che tipo di viaggio, con quante voci verranno. */
+/** Primo passo: quanti giorni, in che stagione e che tipo di viaggio, con quante voci verranno. */
 function PassoViaggio({ viaggio, lista, onCambia, onPrepara }: PassoViaggioProps) {
   const voci = lista.reduce((n, c) => n + c.voci.length, 0)
   const cambiaGiorni = (giorni: number) => onCambia({ ...viaggio, giorni: giorniValidi(giorni) })
@@ -163,6 +174,23 @@ function PassoViaggio({ viaggio, lista, onCambia, onPrepara }: PassoViaggioProps
               <Plus className="size-4" aria-hidden="true" />
             </button>
           </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <label className="font-semibold" htmlFor="stagione">
+            In che stagione?
+          </label>
+          <select
+            id="stagione"
+            className="min-h-11 w-fit rounded-[11px] border border-bordo bg-white px-3 focus:outline-2 focus:-outline-offset-1 focus:outline-salvia"
+            value={viaggio.stagione}
+            onChange={(e) => onCambia({ ...viaggio, stagione: e.target.value as Stagione })}
+          >
+            {STAGIONI.map((s) => (
+              <option key={s} value={s}>
+                {infoStagioni[s].etichetta}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex flex-col gap-2">
           <span className="font-semibold" id="tipi">
@@ -237,6 +265,7 @@ function PassoLista({ viaggio, lista, spunte, onSegna, onRicomincia }: PassoList
       <section className="flex flex-col gap-3 rounded-[11px] border border-bordo bg-white p-3" aria-label="Il viaggio">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-semibold">{viaggio.giorni === 1 ? '1 giorno' : `${viaggio.giorni} giorni`}</span>
+          <StagioneViaggio stagione={viaggio.stagione} />
           {viaggio.tipi.map((tipo) => {
             const { etichetta, icona: Icona } = infoTipi[tipo]
             return (
@@ -313,6 +342,16 @@ function PassoLista({ viaggio, lista, spunte, onSegna, onRicomincia }: PassoList
         </Conferma>
       )}
     </div>
+  )
+}
+
+function StagioneViaggio({ stagione }: { stagione: Stagione }) {
+  const { etichetta, icona: Icona } = infoStagioni[stagione]
+  return (
+    <span className="flex items-center gap-1 text-testo-tenue">
+      <Icona className="size-4" aria-hidden="true" />
+      {etichetta}
+    </span>
   )
 }
 

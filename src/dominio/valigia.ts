@@ -1,7 +1,9 @@
 // La lista per fare la valigia (doc/08-interfaccia.md, "Valigia"): nata dalla
 // lista di controllo per le vacanze del blog di Action, poi ritagliata su di noi,
-// divisa in categorie; il tipo di viaggio decide quali si vedono e i giorni le quantità.
+// divisa in categorie; tipo di viaggio e stagione decidono quali si vedono, i giorni le quantità.
 // Viaggio e spunte stanno nel database, condivisi tra i telefoni (dati/valigia.ts).
+
+import { STAGIONI, stagione, type Stagione } from './ambiente'
 
 export const TIPI_VIAGGIO = [
   'mare',
@@ -35,6 +37,8 @@ export interface Voce {
   di?: Di
   /** Serve se il viaggio ha almeno uno di questi tipi. Senza: serve sempre (se la categoria serve). */
   per?: readonly TipoViaggio[]
+  /** Serve solo in queste stagioni, oltre alla regola dei tipi. Senza: in ogni stagione. */
+  stagioni?: readonly Stagione[]
   /** Quanti ne servono per la durata del viaggio. */
   quantita?: (giorni: number) => number
 }
@@ -42,8 +46,9 @@ export interface Voce {
 export interface Categoria {
   id: string
   titolo: string
-  /** Come `Voce.per`, per tutta la categoria. */
+  /** Come `Voce.per` e `Voce.stagioni`, per tutta la categoria. */
   per?: readonly TipoViaggio[]
+  stagioni?: readonly Stagione[]
   voci: readonly Voce[]
 }
 
@@ -53,6 +58,9 @@ const ogni = (n: number) => (giorni: number) => Math.min(Math.ceil(giorni / n), 
 
 /** Montagna e rifugio: le cose da escursione servono in tutti e due. */
 const quota: readonly TipoViaggio[] = ['montagna', 'rifugio']
+
+/** Le stagioni fredde. */
+const freddo: readonly Stagione[] = ['autunno', 'inverno']
 
 export const CATALOGO: readonly Categoria[] = [
   {
@@ -77,11 +85,17 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'magliette', etichetta: 'Magliette', quantita: unoAlGiorno },
       { id: 'pantaloni', etichetta: 'Pantaloni / gonne', quantita: ogni(3) },
       { id: 'pigiama', etichetta: 'Pigiama', quantita: ogni(4) },
-      { id: 'abiti-leggeri', etichetta: 'Abiti leggeri, da non stirare', per: ['mare', 'citta'] },
+      {
+        id: 'abiti-leggeri',
+        etichetta: 'Abiti leggeri, da non stirare',
+        per: ['mare', 'citta'],
+        stagioni: ['primavera', 'estate'],
+      },
       { id: 'maglioncino', etichetta: 'Maglioncino per la sera' },
       { id: 'abiti-pesanti', etichetta: 'Vestiti pesanti / pile', per: quota },
       { id: 'giacca-vento', etichetta: 'Giacca a vento', per: quota },
-      { id: 'berretto', etichetta: 'Berretto, guanti e sciarpa', per: quota },
+      { id: 'cappotto', etichetta: 'Cappotto o piumino', stagioni: freddo },
+      { id: 'berretto', etichetta: 'Berretto, guanti e sciarpa', stagioni: freddo },
       { id: 'micropile', etichetta: 'Micropile', per: ['rifugio'] },
       { id: 'termica', etichetta: 'Maglia termica', per: ['rifugio'] },
       { id: 'pantaloni-trekking', etichetta: 'Pantaloni lunghi da trekking', per: ['rifugio'] },
@@ -99,6 +113,7 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'scarpe-eleganti', etichetta: 'Scarpe eleganti' },
       { id: 'sandali', etichetta: 'Sandali', per: ['mare'] },
       { id: 'scarponi', etichetta: 'Scarponi da trekking', per: quota },
+      { id: 'ciaspole', etichetta: 'Ciaspole o ramponcini', per: quota, stagioni: ['inverno'] },
       { id: 'sacco-sporchi', di: 'comune', etichetta: 'Sacchetto per i panni sporchi' },
     ],
   },
@@ -130,6 +145,7 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'fazzoletti', di: 'comune', etichetta: 'Fazzoletti' },
       { id: 'solare', di: 'comune', etichetta: 'Protezione solare', per: ['mare', ...quota] },
       { id: 'doposole', di: 'comune', etichetta: 'Doposole', per: ['mare'] },
+      { id: 'antizanzare', di: 'comune', etichetta: 'Repellente per zanzare', stagioni: ['estate'] },
     ],
   },
   {
@@ -202,9 +218,11 @@ export const CATALOGO: readonly Categoria[] = [
 export interface Viaggio {
   giorni: number
   tipi: readonly TipoViaggio[]
+  stagione: Stagione
 }
 
-export const VIAGGIO_PREDEFINITO: Viaggio = { giorni: 7, tipi: [] }
+/** La stagione non ha un predefinito fisso: è quella di oggi (viaggioDaRiga). */
+export const VIAGGIO_PREDEFINITO: Omit<Viaggio, 'stagione'> = { giorni: 7, tipi: [] }
 
 export interface VoceDaPrendere {
   id: string
@@ -225,8 +243,12 @@ export interface CategoriaDaPrendere {
   voci: VoceDaPrendere[]
 }
 
-function serve(regola: { per?: readonly TipoViaggio[] }, tipi: readonly TipoViaggio[]) {
-  return !regola.per || regola.per.some((t) => tipi.includes(t))
+/** Servono sia uno dei tipi (se ne chiede) sia la stagione (se ne chiede). */
+function serve(regola: { per?: readonly TipoViaggio[]; stagioni?: readonly Stagione[] }, viaggio: Viaggio) {
+  return (
+    (!regola.per || regola.per.some((t) => viaggio.tipi.includes(t))) &&
+    (!regola.stagioni || regola.stagioni.includes(viaggio.stagione))
+  )
 }
 
 /** I tipi del viaggio che fanno comparire la voce (o la categoria), nell'ordine dei tipi. */
@@ -237,13 +259,13 @@ function perche(regola: { per?: readonly TipoViaggio[] }, tipi: readonly TipoVia
 /** Le categorie e le voci che servono per il viaggio, con le quantità; le categorie vuote spariscono. */
 export function listaPerViaggio(viaggio: Viaggio, catalogo: readonly Categoria[] = CATALOGO): CategoriaDaPrendere[] {
   return catalogo
-    .filter((c) => serve(c, viaggio.tipi))
+    .filter((c) => serve(c, viaggio))
     .map((c) => ({
       id: c.id,
       titolo: c.titolo,
       tipi: perche(c, viaggio.tipi),
       voci: c.voci
-        .filter((v) => serve(v, viaggio.tipi))
+        .filter((v) => serve(v, viaggio))
         .map((v) => ({
           id: v.id,
           etichetta: v.etichetta,
@@ -290,9 +312,24 @@ function chiaviNote(catalogo: readonly Categoria[]): Set<string> {
   )
 }
 
-/** Il viaggio letto dal database; tipi sconosciuti o ripetuti si scartano, i giorni si riportano tra 1 e 30. */
-export function viaggioDaRiga(riga: { giorni: number; tipi: readonly string[] }): Viaggio {
-  return { giorni: giorniValidi(riga.giorni), tipi: TIPI_VIAGGIO.filter((t) => riga.tipi.includes(t)) }
+/** La stagione letta dal database; vuota (mai scelta) o sconosciuta vale quella di oggi. */
+export function stagioneValida(valore: string | null | undefined, oggi: Date = new Date()): Stagione {
+  return STAGIONI.find((s) => s === valore) ?? stagione(oggi)
+}
+
+/**
+ * Il viaggio letto dal database; tipi sconosciuti o ripetuti si scartano, i
+ * giorni si riportano tra 1 e 30, la stagione non scelta è quella di oggi.
+ */
+export function viaggioDaRiga(
+  riga: { giorni: number; tipi: readonly string[]; stagione?: string | null },
+  oggi: Date = new Date(),
+): Viaggio {
+  return {
+    giorni: giorniValidi(riga.giorni),
+    tipi: TIPI_VIAGGIO.filter((t) => riga.tipi.includes(t)),
+    stagione: stagioneValida(riga.stagione, oggi),
+  }
 }
 
 /** Le spunte lette dal database; le chiavi che non sono più nel catalogo si scartano. */

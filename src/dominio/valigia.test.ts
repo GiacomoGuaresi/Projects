@@ -23,7 +23,7 @@ describe('CATALOGO', () => {
 
 describe('listaPerViaggio', () => {
   it('senza tipi mostra solo le voci generiche', () => {
-    const viaggio = { giorni: 3, tipi: [] }
+    const viaggio: Viaggio = { giorni: 3, tipi: [], stagione: 'estate' }
     expect(ids(viaggio)).toContain('spazzolino')
     expect(ids(viaggio)).not.toContain('sacco-lenzuolo')
     expect(categorie(viaggio)).not.toContain('spiaggia')
@@ -31,20 +31,20 @@ describe('listaPerViaggio', () => {
   })
 
   it('un tipo aggiunge le sue voci e le sue categorie', () => {
-    const viaggio: Viaggio = { giorni: 3, tipi: ['mare'] }
+    const viaggio: Viaggio = { giorni: 3, tipi: ['mare'], stagione: 'estate' }
     expect(ids(viaggio)).toContain('costume')
     expect(categorie(viaggio)).toContain('spiaggia')
     expect(ids(viaggio)).not.toContain('scarponi')
   })
 
   it('basta uno dei tipi della voce', () => {
-    expect(categorie({ giorni: 3, tipi: ['rifugio'] })).toContain('escursioni')
-    expect(categorie({ giorni: 3, tipi: ['montagna'] })).toContain('escursioni')
-    expect(categorie({ giorni: 3, tipi: ['montagna'] })).not.toContain('rifugio')
+    expect(categorie({ giorni: 3, tipi: ['rifugio'], stagione: 'estate' })).toContain('escursioni')
+    expect(categorie({ giorni: 3, tipi: ['montagna'], stagione: 'estate' })).toContain('escursioni')
+    expect(categorie({ giorni: 3, tipi: ['montagna'], stagione: 'estate' })).not.toContain('rifugio')
   })
 
   it('dice quali tipi scelti hanno fatto comparire voci e categorie', () => {
-    const lista = listaPerViaggio({ giorni: 3, tipi: ['mare', 'rifugio'] })
+    const lista = listaPerViaggio({ giorni: 3, tipi: ['mare', 'rifugio'], stagione: 'estate' })
     const voci = lista.flatMap((c) => c.voci)
     expect(voci.find((v) => v.id === 'solare')?.tipi).toEqual(['mare', 'rifugio'])
     expect(voci.find((v) => v.id === 'scarponi')?.tipi).toEqual(['rifugio'])
@@ -53,8 +53,26 @@ describe('listaPerViaggio', () => {
     expect(lista.find((c) => c.id === 'beauty')?.tipi).toEqual([])
   })
 
+  it('la stagione aggiunge e toglie le sue voci', () => {
+    const inverno: Viaggio = { giorni: 3, tipi: [], stagione: 'inverno' }
+    const estate: Viaggio = { giorni: 3, tipi: [], stagione: 'estate' }
+    expect(ids(inverno)).toContain('cappotto')
+    expect(ids(inverno)).toContain('berretto')
+    expect(ids(estate)).not.toContain('cappotto')
+    expect(ids(estate)).toContain('antizanzare')
+    expect(ids(inverno)).not.toContain('antizanzare')
+  })
+
+  it('tipo e stagione devono andare bene tutti e due', () => {
+    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'inverno' })).toContain('ciaspole')
+    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'estate' })).not.toContain('ciaspole')
+    expect(ids({ giorni: 3, tipi: ['citta'], stagione: 'inverno' })).not.toContain('ciaspole')
+    expect(ids({ giorni: 3, tipi: ['mare'], stagione: 'estate' })).toContain('abiti-leggeri')
+    expect(ids({ giorni: 3, tipi: ['mare'], stagione: 'inverno' })).not.toContain('abiti-leggeri')
+  })
+
   it('porta il dettaglio delle voci raggruppate', () => {
-    const portafogli = listaPerViaggio({ giorni: 3, tipi: [] })
+    const portafogli = listaPerViaggio({ giorni: 3, tipi: [], stagione: 'estate' })
       .flatMap((c) => c.voci)
       .find((v) => v.id === 'portafogli')
     expect(portafogli?.dettaglio).toContain('patente')
@@ -62,7 +80,7 @@ describe('listaPerViaggio', () => {
 
   it('le quantità seguono i giorni, con un tetto', () => {
     const quantita = (giorni: number, id: string) =>
-      listaPerViaggio({ giorni, tipi: [] })
+      listaPerViaggio({ giorni, tipi: [], stagione: 'estate' })
         .flatMap((c) => c.voci)
         .find((v) => v.id === id)?.quantita
     expect(quantita(3, 'calzini')).toBe(4)
@@ -84,7 +102,7 @@ describe('caselle', () => {
   })
 
   it('la lista porta di chi è ogni voce', () => {
-    const voci = listaPerViaggio({ giorni: 3, tipi: [] }).flatMap((c) => c.voci)
+    const voci = listaPerViaggio({ giorni: 3, tipi: [], stagione: 'estate' }).flatMap((c) => c.voci)
     expect(voci.find((v) => v.id === 'calzini')?.di).toBe('entrambi')
     expect(voci.find((v) => v.id === 'rasoio')?.di).toBe('jack')
     expect(voci.find((v) => v.id === 'chiavi')?.di).toBe('comune')
@@ -102,11 +120,25 @@ describe('giorniValidi', () => {
 
 describe('viaggioDaRiga', () => {
   it('tiene i tipi noti, nell\'ordine dei tipi, e riporta i giorni tra 1 e 30', () => {
-    expect(viaggioDaRiga({ giorni: 4, tipi: ['rifugio', 'boh', 'mare', 'mare'] })).toEqual({
+    expect(viaggioDaRiga({ giorni: 4, tipi: ['rifugio', 'boh', 'mare', 'mare'], stagione: 'estate' })).toEqual({
       giorni: 4,
       tipi: ['mare', 'rifugio'],
+      stagione: 'estate',
     })
-    expect(viaggioDaRiga({ giorni: 500, tipi: [] })).toEqual({ giorni: 30, tipi: [] })
+    expect(viaggioDaRiga({ giorni: 500, tipi: [], stagione: 'inverno' })).toEqual({
+      giorni: 30,
+      tipi: [],
+      stagione: 'inverno',
+    })
+  })
+
+  it('senza stagione scelta, o sconosciuta, usa quella di oggi', () => {
+    const natale = new Date(2026, 11, 25)
+    const ferragosto = new Date(2026, 7, 15)
+    expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: null }, natale).stagione).toBe('inverno')
+    expect(viaggioDaRiga({ giorni: 3, tipi: [] }, ferragosto).stagione).toBe('estate')
+    expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'boh' }, ferragosto).stagione).toBe('estate')
+    expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'autunno' }, ferragosto).stagione).toBe('autunno')
   })
 })
 
