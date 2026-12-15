@@ -52,8 +52,11 @@ export interface Categoria {
   voci: readonly Voce[]
 }
 
-/** Uno per giorno più uno di scorta, ma oltre la settimana si lava. */
-const unoAlGiorno = (giorni: number) => Math.min(giorni + 1, 8)
+/**
+ * Uno per giorno e niente scorta: il primo giorno (di solito il viaggio) si
+ * parte già vestiti, e quel cambio non contato fa da scorta. Oltre la settimana si lava.
+ */
+const unoAlGiorno = (giorni: number) => Math.min(giorni, 7)
 const ogni = (n: number) => (giorni: number) => Math.min(Math.ceil(giorni / n), 4)
 
 /** Montagna e rifugio: le cose da escursione servono in tutti e due. */
@@ -83,8 +86,8 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'intimo', etichetta: 'Biancheria intima', quantita: unoAlGiorno },
       { id: 'calzini', etichetta: 'Calzini', quantita: unoAlGiorno },
       { id: 'magliette', etichetta: 'Magliette', quantita: unoAlGiorno },
-      { id: 'pantaloni', etichetta: 'Pantaloni / gonne', quantita: ogni(3) },
-      { id: 'pigiama', etichetta: 'Pigiama', quantita: ogni(4) },
+      { id: 'pantaloni', etichetta: 'Pantaloni / gonne', quantita: ogni(2) },
+      { id: 'pigiama', etichetta: 'Pigiama', quantita: ogni(14) },
       {
         id: 'abiti-leggeri',
         etichetta: 'Abiti leggeri, da non stirare',
@@ -126,7 +129,8 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'deodorante', etichetta: 'Deodorante' },
       { id: 'shampoo', di: 'comune', etichetta: 'Shampoo e balsamo' },
       { id: 'bagnoschiuma', di: 'comune', etichetta: 'Bagnoschiuma' },
-      { id: 'spazzola', etichetta: 'Spazzola / pettine' },
+      { id: 'spazzola', di: 'comune', etichetta: 'Spazzola / pettine' },
+      { id: 'phon', di: 'comune', etichetta: 'Phon (asciugacapelli)' },
       { id: 'rasoio', di: 'jack', etichetta: 'Rasoio' },
       { id: 'tagliaunghie', di: 'comune', etichetta: 'Tagliaunghie' },
       { id: 'profumo', etichetta: 'Profumo' },
