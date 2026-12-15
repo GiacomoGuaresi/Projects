@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Check, Minus, Plus, ThumbsDown, ThumbsUp, type LucideIcon } from 'lucide-react'
+import { Check, MapPin, Minus, Plus, ThumbsDown, ThumbsUp, type LucideIcon } from 'lucide-react'
 import {
   conOpzione,
   conTipo,
@@ -7,11 +7,13 @@ import {
   GIORNI_MAX,
   GIORNI_MIN,
   opzioniAttive,
+  senzaLuogo,
   TIPI_VIAGGIO,
   type Viaggio,
 } from '../../dominio/valigia'
 import { STAGIONI } from '../../dominio/ambiente'
 import { infoOpzioni, infoStagioni, infoTipi } from '../infoValigia'
+import { CercaLuogo } from './CercaLuogo'
 import { domandaDi, MEZZI, type Domanda, type IdDomanda } from './domande'
 
 /** Le durate più comuni, a portata di dito. */
@@ -49,6 +51,14 @@ export function Risposte({ domanda, viaggio, voci, onCambia, onRispondiEAvanti, 
   switch (domanda.id) {
     case 'giorni':
       return <Giorni viaggio={viaggio} onCambia={onCambia} />
+    case 'luogo':
+      return (
+        <CercaLuogo
+          luogo={viaggio.luogo}
+          onScegli={(luogo) => onRispondiEAvanti({ ...viaggio, luogo })}
+          onTogli={() => onCambia(senzaLuogo(viaggio))}
+        />
+      )
     case 'stagione':
       return (
         <Griglia>
@@ -257,6 +267,7 @@ function Riepilogo({ viaggio, voci, onVai }: { viaggio: Viaggio; voci: number; o
   const StagioneIcona = infoStagioni[viaggio.stagione].icona
   const pillole: { chiave: string; id: IdDomanda; icona?: LucideIcon; testo: string }[] = [
     { chiave: 'giorni', id: 'giorni', testo: viaggio.giorni === 1 ? '1 giorno' : `${viaggio.giorni} giorni` },
+    ...(viaggio.luogo ? [{ chiave: 'luogo', id: 'luogo' as const, icona: MapPin, testo: viaggio.luogo.nome }] : []),
     { chiave: 'stagione', id: 'stagione', icona: StagioneIcona, testo: infoStagioni[viaggio.stagione].etichetta },
     ...viaggio.tipi.map((t) => ({ chiave: t, id: 'tipi' as const, icona: infoTipi[t].icona, testo: infoTipi[t].etichetta })),
     ...opzioniAttive(viaggio).map((o) => ({

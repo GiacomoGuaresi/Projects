@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { valigia, type CambioValigia, type StatoValigia } from '../dati'
 import { stagione } from '../dominio/ambiente'
-import { chiaviExtra, type Di, type Viaggio, type VoceExtra } from '../dominio/valigia'
+import { chiaviExtra, senzaLuogo, type Di, type Viaggio, type VoceExtra } from '../dominio/valigia'
 
 export type StatoPaginaValigia =
   | { fase: 'caricamento' }
@@ -101,10 +101,10 @@ export function useValigia(onAvviso: (messaggio: string) => void) {
 
   const ricomincia = () =>
     void salva(
-      // Come nuova_valigia(): la stagione torna quella di oggi.
+      // Come nuova_valigia(): la stagione torna quella di oggi e il luogo si svuota.
       (s) => ({
         ...s,
-        viaggio: { ...s.viaggio, stagione: stagione(new Date()) },
+        viaggio: { ...senzaLuogo(s.viaggio), stagione: stagione(new Date()) },
         spunte: new Set(),
         extra: [],
         inLista: false,

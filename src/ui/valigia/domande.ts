@@ -9,7 +9,7 @@ export const MEZZI = ['auto', 'aereo', 'treno'] as const satisfies readonly Opzi
 /** Le risposte chieste con un sì o un no. */
 export type OpzioneSiNo = Exclude<Opzione, (typeof MEZZI)[number]>
 
-export type IdDomanda = 'giorni' | 'stagione' | 'tipi' | 'mezzi' | 'riepilogo' | OpzioneSiNo
+export type IdDomanda = 'giorni' | 'luogo' | 'stagione' | 'tipi' | 'mezzi' | 'riepilogo' | OpzioneSiNo
 
 export type Domanda =
   | { id: Exclude<IdDomanda, OpzioneSiNo>; titolo: string; sotto: string }
@@ -19,6 +19,7 @@ const sino = (opzione: OpzioneSiNo, titolo: string, sotto: string): Domanda => (
 
 export const DOMANDE: readonly Domanda[] = [
   { id: 'giorni', titolo: 'Quanti giorni?', sotto: 'Per contare magliette e calzini' },
+  { id: 'luogo', titolo: 'Dove andate?', sotto: 'Per vedere che tempo farà, da domani' },
   { id: 'stagione', titolo: 'In che stagione?', sotto: 'Per il cappotto o per il repellente' },
   { id: 'tipi', titolo: 'Che viaggio è?', sotto: "Anche più d'uno" },
   sino('bagno', 'Farete il bagno?', 'Mare, lago, piscina o terme'),

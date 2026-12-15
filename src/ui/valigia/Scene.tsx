@@ -44,6 +44,7 @@ const C = {
 /** Il fondo del riquadro di ogni domanda: sfuma passando da una all'altra. */
 export const FONDI: Record<IdDomanda, string> = {
   giorni: '#fdf3d6',
+  luogo: '#e9f3ec',
   stagione: '#eef6e8',
   tipi: '#e3f1f8',
   bagno: '#dff0f7',
@@ -98,6 +99,8 @@ function disegno(id: IdDomanda, viaggio: Viaggio, chiusa: boolean): ReactNode {
   switch (id) {
     case 'giorni':
       return <Giorni giorni={viaggio.giorni} />
+    case 'luogo':
+      return <Luogo scelto={viaggio.luogo !== undefined} />
     case 'stagione':
       return <StagioneScena stagione={viaggio.stagione} />
     case 'tipi':
@@ -502,6 +505,50 @@ function Neve() {
 }
 
 /** Il mappamondo che gira, con l'aereo in orbita. */
+/** Una mappa piatta piegata in tre: la puntina cade sul posto e sopra passa la nuvoletta del meteo. */
+function Luogo({ scelto }: { scelto: boolean }) {
+  return (
+    <>
+      <g transform="translate(0 6)">
+        <Nuvola y={4} scala={0.8} durata={46} ritardo={12} />
+      </g>
+      {/* La mappa: tre pannelli, quello di mezzo più scuro come una piega. */}
+      <path d="M70 58 L130 46 L130 140 L70 152Z" fill={C.pastello} />
+      <path d="M130 46 L190 58 L190 152 L130 140Z" fill={C.prato} />
+      <path d="M190 58 L250 46 L250 140 L190 152Z" fill={C.pastello} />
+      {/* Un fiume, una strada tratteggiata e un lago. */}
+      <path d="M70 120 q30 -14 60 -4 q30 10 60 -6 q30 -14 60 -6" fill="none" stroke={C.mare} strokeWidth="5" strokeLinecap="round" />
+      <path d="M84 70 q40 30 92 18 q40 -10 64 22" fill="none" stroke={C.panna} strokeWidth="2.5" strokeDasharray="5 5" strokeLinecap="round" />
+      <ellipse cx="222" cy="78" rx="14" ry="7" fill={C.mare} />
+      {[
+        [96, 98],
+        [108, 92],
+        [208, 120],
+      ].map(([x, y]) => (
+        <path key={x} d={`M${x} ${y} l6 -12 l6 12Z`} fill={C.salviaChiara} />
+      ))}
+      {/* La puntina: cade quando c'è un posto, altrimenti un punto di domanda che galleggia. */}
+      <g transform="translate(160 96)">
+        <ellipse cy="2" rx="9" ry="3" fill={C.testo} opacity="0.15" />
+        {scelto ? (
+          <g className="v-scendi">
+            <path d="M0 0 C-4 -10 -15 -18 -15 -30 A15 15 0 0 1 15 -30 C15 -18 4 -10 0 0Z" fill={C.rosso} />
+            <circle cy="-30" r="6" fill={C.panna} />
+          </g>
+        ) : (
+          <g className="v-galleggia">
+            <circle cy="-30" r="15" fill={C.panna} stroke={C.salviaChiara} strokeWidth="2" strokeDasharray="4 4" />
+            <text y="-24" textAnchor="middle" fontSize="18" fontWeight="700" fill={C.salvia}>
+              ?
+            </text>
+          </g>
+        )}
+      </g>
+      <Sole x={270} y={30} r={11} />
+    </>
+  )
+}
+
 function Estero() {
   return (
     <>

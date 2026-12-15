@@ -296,12 +296,23 @@ export const CATALOGO: readonly Categoria[] = [
   },
 ]
 
+/** Dove si va, cercato con il geocoding di Open-Meteo: serve solo per il meteo. */
+export interface Luogo {
+  nome: string
+  lat: number
+  lon: number
+}
+
+export const LUOGO_MAX = 120
+
 export interface Viaggio {
   giorni: number
   tipi: readonly TipoViaggio[]
   stagione: Stagione
   /** Le risposte accese del wizard, nell'ordine di OPZIONI. */
   opzioni: readonly Opzione[]
+  /** Senza: nessuno l'ha ancora scelto, niente meteo. */
+  luogo?: Luogo
 }
 
 /** La stagione non ha un predefinito fisso: è quella di oggi (viaggioDaRiga). */
@@ -467,15 +478,42 @@ export function stagioneValida(valore: string | null | undefined, oggi: Date = n
  * scartano, i giorni si riportano tra 1 e 30, la stagione non scelta è quella di oggi.
  */
 export function viaggioDaRiga(
-  riga: { giorni: number; tipi: readonly string[]; stagione?: string | null; opzioni?: readonly string[] | null },
+  riga: {
+    giorni: number
+    tipi: readonly string[]
+    stagione?: string | null
+    opzioni?: readonly string[] | null
+    luogo?: string | null
+    lat?: number | null
+    lon?: number | null
+  },
   oggi: Date = new Date(),
 ): Viaggio {
+  const luogo = luogoValido(riga.luogo, riga.lat, riga.lon)
   return {
     giorni: giorniValidi(riga.giorni),
     tipi: TIPI_VIAGGIO.filter((t) => riga.tipi.includes(t)),
     stagione: stagioneValida(riga.stagione, oggi),
     opzioni: OPZIONI.filter((o) => riga.opzioni?.includes(o)),
+    ...(luogo && { luogo }),
   }
+}
+
+/** Il viaggio senza luogo: nessun meteo. */
+export function senzaLuogo({ luogo: _luogo, ...viaggio }: Viaggio): Viaggio {
+  return viaggio
+}
+
+/** Il luogo letto dal database; null se manca il nome o le coordinate non sono sulla Terra. */
+export function luogoValido(
+  nome: string | null | undefined,
+  lat: number | null | undefined,
+  lon: number | null | undefined,
+): Luogo | null {
+  const pulito = nome?.replace(/\s+/g, ' ').trim().slice(0, LUOGO_MAX).trim()
+  if (!pulito || typeof lat !== 'number' || typeof lon !== 'number') return null
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null
+  return { nome: pulito, lat, lon }
 }
 
 /** Le spunte lette dal database; le chiavi che non sono più nel catalogo si scartano. */

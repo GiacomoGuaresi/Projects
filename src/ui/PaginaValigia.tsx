@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { EyeOff, Luggage, PartyPopper, RotateCcw, X, Check } from 'lucide-react'
+import { EyeOff, Luggage, MapPin, PartyPopper, RotateCcw, X, Check } from 'lucide-react'
 import {
   caselle,
   ETICHETTA_EXTRA_MAX,
@@ -8,6 +8,7 @@ import {
   listaPerViaggio,
   numeroExtra,
   opzioniAttive,
+  senzaLuogo,
   type Casella,
   type CategoriaDaPrendere,
   type Di,
@@ -25,6 +26,7 @@ import { infoPersone } from './Persona'
 import { Interruttore } from './Dashboard'
 import { useInterruttore } from './preferenze'
 import { useValigia } from './useValigia'
+import { CardMeteo } from './valigia/CardMeteo'
 import { WizardValigia } from './valigia/WizardValigia'
 
 /** Quanto resta in vista una voce appena presa con "Nascondi prese", prima di richiudersi. */
@@ -94,6 +96,7 @@ export function PaginaValigia({ onAvviso }: { onAvviso: (messaggio: string) => v
       spunte={spunte}
       extra={extra}
       onSegna={segna}
+      onCambiaViaggio={cambiaViaggio}
       onAggiungiExtra={aggiungiExtra}
       onTogliExtra={togliExtra}
       onRicomincia={ricomincia}
@@ -127,6 +130,7 @@ interface PassoListaProps {
   spunte: ReadonlySet<string>
   extra: readonly VoceExtra[]
   onSegna: (chiave: string, presa: boolean) => void
+  onCambiaViaggio: (viaggio: Viaggio) => void
   onAggiungiExtra: (etichetta: string, di: Di) => Promise<void>
   onTogliExtra: (voce: VoceExtra) => void
   onRicomincia: () => void
@@ -142,6 +146,7 @@ function PassoLista({
   spunte,
   extra,
   onSegna,
+  onCambiaViaggio,
   onAggiungiExtra,
   onTogliExtra,
   onRicomincia,
@@ -189,6 +194,12 @@ function PassoLista({
       >
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-semibold">{viaggio.giorni === 1 ? '1 giorno' : `${viaggio.giorni} giorni`}</span>
+          {viaggio.luogo && (
+            <span className="flex items-center gap-1 font-semibold">
+              <MapPin className="size-4 text-salvia" aria-hidden="true" />
+              {viaggio.luogo.nome}
+            </span>
+          )}
           <StagioneViaggio stagione={viaggio.stagione} />
           {[...viaggio.tipi.map((t) => infoTipi[t]), ...opzioniAttive(viaggio).map((o) => infoOpzioni[o])].map(
             ({ etichetta, icona: Icona }) => (
@@ -230,6 +241,12 @@ function PassoLista({
         {pronta && <ValigiaPronta festa={appenaPronta} />}
       </section>
 
+      <CardMeteo
+        luogo={viaggio.luogo}
+        giorni={viaggio.giorni}
+        onCambiaLuogo={(luogo) => onCambiaViaggio(luogo ? { ...viaggio, luogo } : senzaLuogo(viaggio))}
+      />
+
       <div className="columns-1 gap-3 md:columns-2">
         {lista.map((categoria, i) => (
           <CardCategoria
@@ -270,8 +287,8 @@ function PassoLista({
           }}
         >
           <p>
-            Si tolgono tutte le spunte, si cancellano le voci aggiunte per questo viaggio e si torna alle domande, con
-            le risposte di questo viaggio già date.
+            Si tolgono tutte le spunte, si cancellano le voci aggiunte e il luogo di questo viaggio e si torna alle
+            domande, con le altre risposte di questo viaggio già date.
           </p>
         </Conferma>
       )}

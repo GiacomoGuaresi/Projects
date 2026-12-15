@@ -140,7 +140,7 @@ Le occorrenze saltate (app non aperta per giorni) non si recuperano: si crea una
 
 ## `projects.valigia`, `projects.valigia_spunte` e `projects.valigia_extra`
 
-La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Le voci aggiunte a mano per un viaggio stanno in `valigia_extra`. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql`, `011_valigia_extra.sql` e `014_valigia_opzioni.sql`.
+La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Le voci aggiunte a mano per un viaggio stanno in `valigia_extra`. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql`, `011_valigia_extra.sql`, `014_valigia_opzioni.sql` e `015_valigia_luogo.sql`.
 
 `valigia`: **una riga sola** (creata dallo script), si legge e si modifica soltanto.
 
@@ -151,6 +151,8 @@ La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voc
 | tipi | text[] | NOT NULL, default `{}` | `mare`, `montagna`, `rifugio`, `citta`, `campeggio`; l'app ignora quelli che non conosce |
 | stagione | text | `primavera`, `estate`, `autunno`, `inverno` o NULL | NULL finché nessuno la sceglie: l'app usa la stagione di oggi |
 | opzioni | text[] | NOT NULL, default `{}` | le risposte accese del wizard: `bagno`, `escursioni`, `estero`, `auto`, `aereo`, `treno`, `cucina`, `elegante`, `sci`; l'app ignora quelle che non conosce. "Nuova valigia" le lascia |
+| luogo | text | 1–120 caratteri o NULL | dove si va, il nome scelto dalla ricerca di Open-Meteo; serve solo per il meteo. "Nuova valigia" lo svuota |
+| lat, lon | double precision | −90…90, −180…180 o NULL | le coordinate del luogo; `luogo`, `lat` e `lon` sono o tutti pieni o tutti NULL |
 | in_lista | boolean | NOT NULL, default `false` | passo del wizard: `false` scelta del viaggio, `true` lista |
 | modificata_il | timestamptz | trigger | |
 
@@ -193,7 +195,7 @@ Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminar
 | Funzione | Cosa fa |
 |---|---|
 | `projects.rinomina_progetto(vecchio text, nuovo text)` | aggiorna `progetto` su **tutte** le attività (completate comprese) il cui progetto corrisponde a `vecchio`, senza distinzione di maiuscole e minuscole. Una sola istruzione, quindi tutto o niente. `security invoker`, eseguibile solo da `authenticated`. Se `nuovo` coincide con un progetto esistente, i due progetti si uniscono. |
-| `projects.nuova_valigia()` | toglie tutte le spunte e cancella le voci aggiunte e riporta la valigia alla scelta del viaggio (`in_lista = false`) con la stagione di oggi (`stagione = null`), in una sola chiamata. `security invoker`, eseguibile solo da `authenticated`. |
+| `projects.nuova_valigia()` | toglie tutte le spunte e cancella le voci aggiunte e riporta la valigia alla scelta del viaggio (`in_lista = false`) con la stagione di oggi (`stagione = null`) e senza luogo, in una sola chiamata. `security invoker`, eseguibile solo da `authenticated`. |
 
 ## Regole nel database (trigger)
 

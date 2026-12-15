@@ -194,6 +194,19 @@ describe('viaggioDaRiga', () => {
     })
   })
 
+  it('tiene il luogo solo intero e con coordinate valide', () => {
+    const riga = { giorni: 3, tipi: [], stagione: 'estate' }
+    expect(viaggioDaRiga({ ...riga, luogo: '  Cortina   d\'Ampezzo ', lat: 46.54, lon: 12.14 }).luogo).toEqual({
+      nome: "Cortina d'Ampezzo",
+      lat: 46.54,
+      lon: 12.14,
+    })
+    expect(viaggioDaRiga({ ...riga, luogo: 'Cortina', lat: null, lon: 12.14 }).luogo).toBeUndefined()
+    expect(viaggioDaRiga({ ...riga, luogo: '   ', lat: 46, lon: 12 }).luogo).toBeUndefined()
+    expect(viaggioDaRiga({ ...riga, luogo: 'Marte', lat: 120, lon: 12 }).luogo).toBeUndefined()
+    expect('luogo' in viaggioDaRiga(riga)).toBe(false)
+  })
+
   it('tiene le risposte note, nell\'ordine, anche senza colonna', () => {
     expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'estate', opzioni: ['sci', 'boh', 'bagno', 'bagno'] }).opzioni).toEqual([
       'bagno',

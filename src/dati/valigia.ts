@@ -28,6 +28,10 @@ interface RigaValigia {
   /** Le risposte accese del wizard; quelle sconosciute l'app le ignora. */
   opzioni: string[] | null
   in_lista: boolean
+  /** Dove si va: tutti e tre o nessuno. */
+  luogo: string | null
+  lat: number | null
+  lon: number | null
 }
 
 interface RigaExtra {
@@ -61,7 +65,7 @@ export class ValigiaSupabase {
 
   async leggi(): Promise<StatoValigia> {
     const [valigia, spunte, aggiunte] = await Promise.all([
-      this.client.from('valigia').select('giorni, tipi, stagione, opzioni, in_lista').single(),
+      this.client.from('valigia').select('giorni, tipi, stagione, opzioni, in_lista, luogo, lat, lon').single(),
       this.client.from('valigia_spunte').select('chiave'),
       this.client.from('valigia_extra').select('id, etichetta, di').order('id'),
     ])
@@ -89,6 +93,9 @@ export class ValigiaSupabase {
         tipi: viaggio.tipi,
         stagione: viaggio.stagione,
         opzioni: viaggio.opzioni,
+        luogo: viaggio.luogo?.nome ?? null,
+        lat: viaggio.luogo?.lat ?? null,
+        lon: viaggio.luogo?.lon ?? null,
         in_lista: inLista,
       })
       .eq('id', true)
