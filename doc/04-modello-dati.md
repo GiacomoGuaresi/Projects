@@ -18,6 +18,8 @@ erDiagram
     date prossima
     date ultima
     boolean attiva
+    text di
+    text turno
     timestamptz creata_il
   }
   faccende {
@@ -27,6 +29,7 @@ erDiagram
     timestamptz creata_il
     timestamptz completata_il
     bigint ricorrenza_id FK
+    text di
   }
   attivita {
     bigint id PK
@@ -88,16 +91,21 @@ Attività veloci e ripetitive, senza attributi ([08](08-interfaccia.md), "Faccen
 | titolo | text | NOT NULL, non vuoto | testo semplice, niente tag |
 | completa | boolean | NOT NULL, default `false` | |
 | creata_il | timestamptz | default `now()` | ordina le da fare |
-| completata_il | timestamptz | trigger | `now()` quando diventa completa, `NULL` se riaperta |
+| completata_il | timestamptz | trigger | `now()` quando diventa completa (o quando una già completa riceve una data nuova: "rifatta", da `012`), `NULL` se riaperta |
 | ricorrenza_id | bigint | FK → `ricorrenze`, `on delete set null` | la ricorrenza che l'ha creata; eliminata la ricorrenza, la faccenda resta |
+| di | text | `jack` · `ale` · NULL | chi la fa (da `013`); NULL = chiunque. La mette la ricorrenza che la crea; si cambia toccando il pallino J/A |
 
 Indice univoco parziale **`faccende_una_aperta_per_ricorrenza`** su `ricorrenza_id` `where not completa`: al massimo una faccenda da fare per ricorrenza.
 
-**Pulizia**: a ogni lettura (apertura dell'app e ritorno in primo piano) l'app elimina le faccende completate prima della mezzanotte locale del dispositivo. Nessun job nel database.
+**Pulizia**: a ogni lettura (apertura dell'app e ritorno in primo piano) l'app elimina le faccende completate prima della mezzanotte locale del dispositivo **senza `ricorrenza_id`**. Quelle di una ricorrenza restano nei completi finché la ricorrenza non crea la prossima (vedi sotto). Nessun job nel database.
+
+L'app legge ogni faccenda **con la regola della sua ricorrenza** (embed PostgREST `ricorrenza:ricorrenze(...)`): serve per l'icona del tipo e per dire quando torna.
 
 ## `projects.ricorrenze`
 
-Le regole delle faccende ricorrenti ([08](08-interfaccia.md), "Faccende ricorrenti"). Script `supabase/sql/003_ricorrenze.sql`, più `009_dal_completamento.sql`.
+Le regole delle faccende ricorrenti ([08](08-interfaccia.md), "Faccende ricorrenti"). Script `supabase/sql/003_ricorrenze.sql`, più `009_dal_completamento.sql`, `012_faccende_che_restano.sql` e `013_di_chi.sql`.
+
+Due tipi: **periodica** (`dal_completamento = false`), che segue il calendario, e **programmata** (`dal_completamento = true`), che torna N giorni dopo l'ultima volta che la si fa. Le programmate si salvano **sempre** come `unita = 'giorno'`, `ogni = N` (le settimane sono solo come le mostra il modale); `012` ha convertito quelle esistenti (settimana = 7, mese = 30, anno = 365 giorni).
 
 | Campo | Tipo | Vincoli / default | Note |
 |---|---|---|---|
@@ -110,18 +118,25 @@ Le regole delle faccende ricorrenti ([08](08-interfaccia.md), "Faccende ricorren
 | prossima | date | NOT NULL | il giorno in cui creerà la prossima faccenda; la calcola l'app |
 | ultima | date | | l'ultimo giorno in cui ha creato una faccenda |
 | attiva | boolean | NOT NULL, default `true` | `false` = in pausa |
-| dal_completamento | boolean | NOT NULL, default `false` | conta da quando la si fa: vedi sotto |
+| dal_completamento | boolean | NOT NULL, default `false` | `true` = programmata: vedi sotto |
+| di | text | `jack` · `ale` · `turno` · NULL | di chi sono le sue faccende; NULL = di tutti |
+| turno | text | `jack` · `ale`; non NULL solo se `di = 'turno'` | a chi toccherà la prossima faccenda: vedi sotto |
 | creata_il | timestamptz | default `now()` | |
 
 **Occorrenze** (`src/dominio/ricorrenze.ts`): *giorno* ogni N giorni dall'inizio; *settimana* nei giorni scelti, una settimana (da lunedì) ogni N a partire da quella dell'inizio; *mese* e *anno* lo stesso giorno dell'inizio ogni N mesi o anni, o l'ultimo del mese se è più corto (31 → 30 aprile, 29 febbraio → 28).
 
 **Creazione delle faccende**: a ogni lettura delle faccende, dopo la pulizia, per ogni ricorrenza attiva con `prossima` ≤ oggi (data locale del dispositivo) l'app
 1. sposta `prossima` alla prima occorrenza dopo oggi e segna `ultima = oggi`, **solo se `prossima` è ancora quella letta** (due dispositivi aperti insieme: vince uno solo);
-2. inserisce la faccenda con `ricorrenza_id`; se ce n'è già una da fare l'indice univoco la rifiuta, e va bene così.
+2. elimina le faccende **fatte** di quella ricorrenza, che aspettavano nei completi;
+3. inserisce la faccenda con `ricorrenza_id` e `di` (la persona della ricorrenza, o quella di `turno`); se ce n'è già una da fare l'indice univoco la rifiuta, e va bene così.
 
 Le occorrenze saltate (app non aperta per giorni) non si recuperano: si crea una sola faccenda. Salvare una regola ricalcola `prossima` da oggi, senza ripetere il giorno di `ultima`.
 
-**Dal completamento**: quando si spunta una faccenda di una ricorrenza con `dal_completamento`, l'app (e Nightstand) sposta `inizio` al giorno in cui è fatta e ricalcola `prossima` come prima occorrenza dopo quel giorno (`dopoCompletamento`). Le settimanali tengono i giorni scelti, le mensili e annuali prendono il giorno del completamento. Ogni 2 settimane il lunedì, fatta il mercoledì della settimana dopo: la prossima è il lunedì di 2 settimane dopo, non quello successivo. Togliere la spunta non la riporta indietro.
+**Periodiche**: spuntarle non cambia la regola; tornano nel loro giorno anche se fatte prima o dopo.
+
+**Programmate**: quando si spunta una faccenda di una ricorrenza con `dal_completamento`, l'app (e Nightstand) sposta `inizio` al giorno in cui è fatta e ricalcola `prossima` = quel giorno + N (`dopoCompletamento`). Togliere la spunta non la riporta indietro. Una programmata **già fatta** si può **rifare**: l'app aggiorna `completata_il` (il trigger lo porta a `now()` e conta un arbusto) e la ricorrenza riparte da oggi allo stesso modo.
+
+**A turno** (`di = 'turno'`): la faccenda creata è di chi ha il `turno`. Il turno **passa all'altro quando la faccenda viene fatta** (trigger `passa_turno`, anche da Nightstand) e torna indietro se la si riapre; una rifatta non lo tocca. Se si salta una volta, resta aperta la stessa faccenda, della stessa persona, e non se ne aggiunge un'altra. Cambiare il pallino di una faccenda aperta ("questa volta la faccio io") cambia `faccende.di`: chi la fa passa il turno all'altro. Cambiando `di` di una ricorrenza, l'app riassegna anche la sua faccenda aperta. `013` ha unito le coppie fatte a mano "(Jack) X" / "(Ale) X" in una "X" a turno ogni metà del tempo, e trasformato gli altri prefissi in `di`.
 
 ## `projects.valigia`, `projects.valigia_spunte` e `projects.valigia_extra`
 
@@ -188,6 +203,8 @@ Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminar
 | insert/update di `attivita` | `progetto`: spazi rimossi, stringa vuota → NULL |
 | update di `attivita`, `voci_diario` o `valigia` | `modificata_il = now()`; per `attivita` solo se cambia qualcosa oltre a `eliminata_il` |
 | update di `faccende` da non fatta a fatta (o viceversa) | `contatori.faccende_fatte` +1 (o −1, mai sotto zero) |
+| update di `faccende` già fatta con `completata_il` più recente (rifatta) | `contatori.faccende_fatte` +1 |
+| update di `faccende` con `di` da non fatta a fatta (o viceversa), di una ricorrenza a turno | `ricorrenze.turno` all'altra persona (o di nuovo a `di`) |
 
 ## Permessi
 

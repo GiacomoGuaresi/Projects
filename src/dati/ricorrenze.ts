@@ -2,7 +2,7 @@
 // Le date (`prossima`) le calcola l'app: vedi src/dominio/ricorrenze.ts.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { daSalvare } from '../dominio/ricorrenze'
+import { daSalvare, perChi } from '../dominio/ricorrenze'
 import type { DatiRicorrenza, Giorno, Ricorrenza } from '../dominio/tipi'
 import { fallita } from './errore'
 
@@ -21,7 +21,10 @@ export class RicorrenzeSupabase {
     return data as Ricorrenza
   }
 
-  /** Salva la regola cambiata e ricalcola `prossima`, senza ripetere un giorno già creato. */
+  /**
+   * Salva la regola cambiata e ricalcola `prossima`, senza ripetere un giorno
+   * già creato. Se cambia di chi è, la faccenda aperta passa a chi la farà.
+   */
   async modifica(ricorrenza: Ricorrenza, dati: DatiRicorrenza, oggi: Giorno): Promise<Ricorrenza> {
     const { data, error } = await this.client
       .from('ricorrenze')
@@ -30,7 +33,17 @@ export class RicorrenzeSupabase {
       .select()
       .single()
     if (error) throw fallita('Ricorrenza non salvata', error)
-    return data as Ricorrenza
+    const salvata = data as Ricorrenza
+
+    if (salvata.di !== ricorrenza.di) {
+      const aperta = await this.client
+        .from('faccende')
+        .update({ di: perChi(salvata) })
+        .eq('ricorrenza_id', salvata.id)
+        .eq('completa', false)
+      if (aperta.error) throw fallita('Faccenda non assegnata', aperta.error)
+    }
+    return salvata
   }
 
   async elimina(id: number): Promise<void> {

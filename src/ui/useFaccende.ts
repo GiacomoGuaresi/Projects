@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { faccende } from '../dati'
-import { inizioGiornata, segnaCompleta } from '../dominio/faccende'
+import { assegnata, inizioGiornata, rifatta, segnaCompleta } from '../dominio/faccende'
+import type { Persona } from '../dominio/persone'
 import { oggi } from '../dominio/ricorrenze'
 import type { Faccenda } from '../dominio/tipi'
 
@@ -11,8 +12,9 @@ export type StatoFaccende =
 
 /**
  * Le faccende, lette all'apertura e ogni volta che l'app torna in primo piano:
- * ogni lettura elimina prima quelle completate prima di oggi e crea quelle
- * delle ricorrenze arrivate.
+ * ogni lettura elimina prima quelle completate prima di oggi (non le
+ * ricorrenti, che restano finché non tornano) e crea quelle delle ricorrenze
+ * arrivate.
  */
 export function useFaccende(onAvviso: (messaggio: string) => void) {
   const [stato, setStato] = useState<StatoFaccende>({ fase: 'caricamento' })
@@ -59,6 +61,36 @@ export function useFaccende(onAvviso: (messaggio: string) => void) {
     [onAvviso, ricarica],
   )
 
+  /** Una programmata già fatta, rifatta oggi: si vede subito; se non riesce avvisa e rilegge. */
+  const rifai = useCallback(
+    async (id: number) => {
+      aggiorna((elenco) => elenco.map((f) => (f.id === id ? rifatta(f) : f)))
+      try {
+        const riga = await faccende().rifai(id, oggi())
+        aggiorna((elenco) => elenco.map((f) => (f.id === id ? riga : f)))
+      } catch (errore) {
+        onAvviso((errore as Error).message)
+        void ricarica()
+      }
+    },
+    [onAvviso, ricarica],
+  )
+
+  /** Cambia chi la fa: si vede subito; se non riesce avvisa e rilegge. */
+  const assegna = useCallback(
+    async (id: number, di: Persona | null) => {
+      aggiorna((elenco) => elenco.map((f) => (f.id === id ? assegnata(f, di) : f)))
+      try {
+        const riga = await faccende().assegna(id, di)
+        aggiorna((elenco) => elenco.map((f) => (f.id === id ? riga : f)))
+      } catch (errore) {
+        onAvviso((errore as Error).message)
+        void ricarica()
+      }
+    },
+    [onAvviso, ricarica],
+  )
+
   /** Cambia il titolo: si vede subito; se non riesce avvisa e rilegge. */
   const rinomina = useCallback(
     async (id: number, titolo: string) => {
@@ -88,5 +120,5 @@ export function useFaccende(onAvviso: (messaggio: string) => void) {
     [onAvviso, ricarica],
   )
 
-  return { stato, ricarica, crea, segna, rinomina, elimina }
+  return { stato, ricarica, crea, segna, rifai, assegna, rinomina, elimina }
 }

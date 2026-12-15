@@ -4,6 +4,9 @@
 // Viaggio e spunte stanno nel database, condivisi tra i telefoni (dati/valigia.ts).
 
 import { STAGIONI, stagione, type Stagione } from './ambiente'
+import { PERSONE, type Persona } from './persone'
+
+export { PERSONE, type Persona }
 
 export const TIPI_VIAGGIO = [
   'mare',
@@ -13,9 +16,6 @@ export const TIPI_VIAGGIO = [
   'campeggio',
 ] as const
 export type TipoViaggio = (typeof TIPI_VIAGGIO)[number]
-
-export const PERSONE = ['jack', 'ale'] as const
-export type Persona = (typeof PERSONE)[number]
 
 /**
  * Di chi è una voce: di tutti e due, una casella a testa (il predefinito, es.

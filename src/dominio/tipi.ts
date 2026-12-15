@@ -1,5 +1,7 @@
 // Le forme dei dati (doc/04-modello-dati.md), come arrivano dallo schema `projects`.
 
+import type { Persona } from './persone'
+
 export const STATI = ['da_fare', 'in_corso', 'bloccato', 'completo'] as const
 
 export type Stato = (typeof STATI)[number]
@@ -40,6 +42,10 @@ export interface Faccenda {
   completata_il: string | null
   /** La ricorrenza che l'ha creata, se c'è. */
   ricorrenza_id: number | null
+  /** Chi la fa; `null` = chiunque. */
+  di: Persona | null
+  /** La sua regola, letta insieme alla faccenda: dice il tipo e quando torna. */
+  ricorrenza?: RegolaDiFaccenda | null
 }
 
 export const UNITA = ['giorno', 'settimana', 'mese', 'anno'] as const
@@ -69,12 +75,25 @@ export interface Ricorrenza {
   /** In pausa non crea niente. */
   attiva: boolean
   /**
-   * Conta da quando la si fa: spuntata la faccenda, la regola riparte da quel
-   * giorno. Fatta in ritardo, le prossime si spostano avanti.
+   * Programmata: torna `ogni` giorni dopo l'ultima volta che la si fa (sempre
+   * `unita = 'giorno'`). Altrimenti periodica: segue il calendario.
    */
   dal_completamento: boolean
+  /** Di chi sono le sue faccende: una persona, a turno, o di tutti (`null`). */
+  di: DiChi
+  /** A turno: chi farà la prossima. Passa all'altro quando la si fa (supabase/sql/013). */
+  turno: Persona | null
   creata_il: string
 }
+
+/** Di chi è una ricorrenza. */
+export type DiChi = Persona | 'turno' | null
+
+/** Della ricorrenza, quello che serve alla riga della faccenda. */
+export type RegolaDiFaccenda = Pick<
+  Ricorrenza,
+  'dal_completamento' | 'prossima' | 'attiva' | 'unita' | 'ogni' | 'giorni' | 'inizio' | 'di' | 'turno'
+>
 
 /** Quello che decide le date. */
 export type Regola = Pick<Ricorrenza, 'unita' | 'ogni' | 'giorni' | 'inizio'>
@@ -82,7 +101,7 @@ export type Regola = Pick<Ricorrenza, 'unita' | 'ogni' | 'giorni' | 'inizio'>
 /** Quello che si sceglie nel modale; `prossima` e `ultima` le calcola l'app. */
 export type DatiRicorrenza = Pick<
   Ricorrenza,
-  'titolo' | 'unita' | 'ogni' | 'giorni' | 'inizio' | 'attiva' | 'dal_completamento'
+  'titolo' | 'unita' | 'ogni' | 'giorni' | 'inizio' | 'attiva' | 'dal_completamento' | 'di' | 'turno'
 >
 
 export interface VoceDiario {

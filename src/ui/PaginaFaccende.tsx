@@ -14,10 +14,11 @@ interface Props {
  */
 export function PaginaFaccende({ faccende, onAvviso }: Props) {
   const ricorrenze = useRicorrenze(faccende.ricarica, onAvviso)
-  // Spuntarne una "dal completamento" sposta la sua prossima: si rilegge.
+  // Spuntare (o rifare) una programmata sposta la sua prossima: si rilegge.
   const conRicorrenze = {
     ...faccende,
     segna: (id: number, completa: boolean) => faccende.segna(id, completa).then(ricorrenze.ricarica),
+    rifai: (id: number) => faccende.rifai(id).then(ricorrenze.ricarica),
   }
 
   return (
@@ -26,13 +27,16 @@ export function PaginaFaccende({ faccende, onAvviso }: Props) {
       <CardFaccende faccende={conRicorrenze} />
       <p className="px-2 text-sm text-testo-tenue">
         Tocca l'icona per segnarla fatta, il titolo per modificarla, il cestino per eliminarla. Le fatte restano barrate fino a
-        mezzanotte, poi spariscono.
+        mezzanotte, poi spariscono; le ricorrenti fatte restano in fondo, con il giorno in cui tornano.
       </p>
       <h2 className="mt-3 px-1 text-lg font-semibold">Ricorrenti</h2>
       <CardRicorrenze ricorrenze={ricorrenze} />
       <p className="px-2 text-sm text-testo-tenue">
-        Arrivato il giorno, la faccenda si aggiunge da sola all'elenco. Se quella precedente non è ancora fatta, non se ne
-        aggiunge un'altra. Quelle che contano da quando le fai ripartono dal giorno in cui le spunti.
+        Le <strong>periodiche</strong> tornano sempre negli stessi giorni, anche se le fai prima o dopo. Le{' '}
+        <strong>programmate</strong> tornano un certo numero di giorni dopo l'ultima volta: se ne rifai una in anticipo,
+        toccala nei completi e il conto riparte da oggi. Se quella precedente non è ancora fatta, non se ne aggiunge
+        un'altra. Quelle <strong>a turno</strong> passano all'altro quando le fai: se una volta si salta, resta di chi
+        la doveva fare. Tocca il pallino J/A di una faccenda per darla all'altro.
       </p>
     </div>
   )

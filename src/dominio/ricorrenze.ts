@@ -4,6 +4,7 @@
 // Si lavora con giorni di calendario (`YYYY-MM-DD`), contati come giorni dal
 // 1970-01-01 in UTC: niente ore, quindi niente sorprese con l'ora legale.
 
+import type { Persona } from './persone'
 import type { DatiRicorrenza, Giorno, Regola, Ricorrenza, Unita } from './tipi'
 
 const GIORNO_MS = 86_400_000
@@ -128,19 +129,49 @@ export function prossimaDopoModifica(regola: Regola, g: Giorno, ultima: Giorno |
   return occorrenzaDa(regola, ultima !== null && ultima >= g ? giornoDopo(ultima) : g)
 }
 
-/** I dati da salvare: la regola pulita, con `prossima` calcolata. */
+/** I dati da salvare: la regola pulita, con `prossima` calcolata. Le programmate contano sempre in giorni. */
 export function daSalvare(
   dati: DatiRicorrenza,
   g: Giorno,
   ultima: Giorno | null = null,
 ): DatiRicorrenza & Pick<Ricorrenza, 'prossima'> {
+  const ogni = Math.max(1, Math.floor(dati.ogni))
+  const unita = dati.dal_completamento ? 'giorno' : dati.unita
   const pulita: DatiRicorrenza = {
     ...dati,
     titolo: dati.titolo.trim(),
-    ogni: Math.max(1, Math.floor(dati.ogni)),
-    giorni: dati.unita === 'settimana' ? giorniDi(dati) : null,
+    unita,
+    ogni: dati.dal_completamento ? Math.min(365, ogni * GIORNI_PER_UNITA[dati.unita]) : ogni,
+    giorni: unita === 'settimana' ? giorniDi(dati) : null,
+    di: dati.di,
+    turno: dati.di === 'turno' ? (dati.turno ?? 'jack') : null,
   }
   return { ...pulita, prossima: prossimaDopoModifica(pulita, g, ultima) }
+}
+
+/** Chi farà la faccenda che la ricorrenza crea: la sua persona, o quella di turno. */
+export function perChi(ricorrenza: Pick<Ricorrenza, 'di' | 'turno'>): Persona | null {
+  return ricorrenza.di === 'turno' ? (ricorrenza.turno ?? 'jack') : ricorrenza.di
+}
+
+// Le programmate ---------------------------------------------------------------------
+//
+// Una programmata torna N giorni dopo l'ultima volta: si salva come "ogni N
+// giorni". Nel modale N si sceglie in giorni o in settimane.
+
+/** Quanti giorni vale un'unità, per convertire in programmata (mese e anno approssimati). */
+export const GIORNI_PER_UNITA: Record<Unita, number> = { giorno: 1, settimana: 7, mese: 30, anno: 365 }
+
+export type UnitaProgrammata = 'giorni' | 'settimane'
+
+/** Da "N giorni" a come dirlo: in settimane se sono settimane intere. */
+export function intervalloProgrammata(giorni: number): { quanti: number; unita: UnitaProgrammata } {
+  const n = Math.max(1, Math.floor(giorni))
+  return n % 7 === 0 ? { quanti: n / 7, unita: 'settimane' } : { quanti: n, unita: 'giorni' }
+}
+
+export function giorniProgrammata(quanti: number, unita: UnitaProgrammata): number {
+  return Math.max(1, Math.floor(quanti)) * (unita === 'settimane' ? 7 : 1)
 }
 
 // Le scelte del modale --------------------------------------------------------------
@@ -299,9 +330,17 @@ function ilGiorno(g: number): string {
   return g === 8 || g === 11 ? `l’${g}` : `il ${g}`
 }
 
-/** "Ogni 2 settimane, lunedì e giovedì", "Ogni mese il 15", "Ogni anno il 25 dicembre". */
-export function descrivi(regola: Regola): string {
+/**
+ * "Ogni 2 settimane, lunedì e giovedì", "Ogni mese il 15", "Ogni anno il 25 dicembre".
+ * Le programmate: "Ogni 3 giorni dall'ultima volta", "Ogni 2 settimane dall'ultima volta".
+ */
+export function descrivi(regola: Regola & { dal_completamento?: boolean }): string {
   const ogni = Math.max(1, Math.floor(regola.ogni))
+  if (regola.dal_completamento) {
+    const { quanti, unita } = intervalloProgrammata(ogni * GIORNI_PER_UNITA[regola.unita])
+    const parola = unita === 'settimane' ? NOMI_UNITA.settimana : NOMI_UNITA.giorno
+    return `${quanti === 1 ? `Ogni ${parola.una}` : `Ogni ${quanti} ${parola.tante}`} dall’ultima volta`
+  }
   const { una, tante } = NOMI_UNITA[regola.unita]
   const quando = ogni === 1 ? `Ogni ${una}` : `Ogni ${ogni} ${tante}`
   const [, mese, g] = regola.inizio.split('-').map(Number)

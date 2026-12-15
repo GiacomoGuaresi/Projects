@@ -38,6 +38,7 @@ import {
 import { AggiuntaRapida } from './AggiuntaRapida'
 import { STAGIONI, type Stagione } from '../dominio/ambiente'
 import { Conferma } from './Conferma'
+import { infoPersone } from './Persona'
 import { Interruttore } from './Dashboard'
 import { useInterruttore } from './preferenze'
 import { useValigia } from './useValigia'
@@ -62,20 +63,7 @@ const infoCaselle: Record<
   Casella['persona'],
   { nome: string; sigla: string; vuota: string; presa: string; pallino: string }
 > = {
-  jack: {
-    nome: 'Jack',
-    sigla: 'J',
-    vuota: 'bg-jack-chiaro text-jack',
-    presa: 'bg-jack text-white',
-    pallino: 'bg-jack',
-  },
-  ale: {
-    nome: 'Ale',
-    sigla: 'A',
-    vuota: 'bg-ale-chiaro text-ale',
-    presa: 'bg-ale text-white',
-    pallino: 'bg-ale',
-  },
+  ...infoPersone,
   comune: {
     nome: 'Comuni',
     sigla: 'Com',

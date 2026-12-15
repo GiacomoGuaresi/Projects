@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Broom, Circle, CircleCheck, Repeat, Trash2 } from 'lucide-react'
+import { Broom, CalendarSync, Circle, CircleCheck, Hourglass, Trash2 } from 'lucide-react'
 import { stagione } from '../dominio/ambiente'
-import { faccendeDiOggi } from '../dominio/faccende'
-import type { Faccenda } from '../dominio/tipi'
+import { contoDiOggi, faccendeDiOggi, programmata, prossimoTurno, quandoTorna, ricorrente } from '../dominio/faccende'
+import type { Persona } from '../dominio/persone'
+import { oggi } from '../dominio/ricorrenze'
+import type { Faccenda, Giorno } from '../dominio/tipi'
 import { AggiuntaRapida } from './AggiuntaRapida'
+import { Conferma } from './Conferma'
 import { Arbusto } from './foresta/Albero'
+import { aChi, PersonaDellaFaccenda } from './Persona'
 import type { useFaccende } from './useFaccende'
 
 type Faccende = ReturnType<typeof useFaccende>
 
 interface Props {
   faccende: Faccende
-  /** Nasconde le faccende già fatte oggi (interruttori della Dashboard). */
+  /** Nasconde le faccende già fatte (interruttori della Dashboard). */
   soloDaFare?: boolean
   /** Classi in più, per stare nelle colonne della Dashboard. */
   className?: string
@@ -21,18 +25,26 @@ interface Props {
 /**
  * La card delle faccende (doc/08-interfaccia.md, "Faccende"): attività veloci
  * con solo il titolo. L'icona segna fatta (o di nuovo da fare): le fatte restano
- * barrate in fondo fino a mezzanotte, poi spariscono. Il titolo si modifica
+ * barrate in fondo fino a mezzanotte, poi spariscono. Le ricorrenti fatte
+ * restano invece in fondo, con il giorno in cui tornano; una programmata già
+ * fatta, toccata, chiede se è stata rifatta oggi. Il titolo si modifica
  * toccandolo, e lì compare anche il cestino. In fondo l'aggiunta rapida.
  */
 export function CardFaccende({
-  faccende: { stato, ricarica, crea, segna, rinomina, elimina },
+  faccende: { stato, ricarica, crea, segna, rifai, assegna, rinomina, elimina },
   soloDaFare = false,
   className = '',
 }: Props) {
   const tutte = stato.fase === 'pronto' ? faccendeDiOggi(stato.faccende) : []
-  const fatte = tutte.filter((f) => f.completa).length
+  const conto = stato.fase === 'pronto' ? contoDiOggi(stato.faccende) : { fatte: 0, totale: 0 }
   const visibili = soloDaFare ? tutte.filter((f) => !f.completa) : tutte
   const [arbusti, setArbusti] = useState<ArbustoNuovo[]>([])
+  const [daRifare, setDaRifare] = useState<{ faccenda: Faccenda; punto: Punto } | null>(null)
+  const giorno = oggi()
+
+  /** La Foresta (doc/08): ogni faccenda fatta è un arbusto, e lo si vede spuntare. */
+  const spunta = (f: Faccenda, punto: Punto) =>
+    setArbusti((prima) => [...prima, { chiave: Date.now(), seed: f.id, ...punto }])
 
   return (
     // Un post-it giallo: si distingue subito dalle card bianche dei progetti.
@@ -40,9 +52,9 @@ export function CardFaccende({
       <h3 className="flex min-h-10 items-center gap-2 border-b border-postit-bordo py-1 pr-3 pl-3 font-semibold">
         <Broom className="size-4.5 shrink-0 text-salvia-scura" aria-hidden="true" />
         <span className="min-w-0 flex-1">Faccende</span>
-        {tutte.length > 0 && (
-          <span className="text-sm font-normal text-testo-tenue" title="Faccende fatte oggi sul totale">
-            {fatte}/{tutte.length}
+        {conto.totale > 0 && (
+          <span className="text-sm font-normal text-testo-tenue" title="Faccende fatte oggi sul totale di oggi">
+            {conto.fatte}/{conto.totale}
           </span>
         )}
       </h3>
@@ -67,11 +79,17 @@ export function CardFaccende({
             <RigaFaccenda
               key={f.id}
               faccenda={f}
+              oggi={giorno}
               onSegna={(completa, punto) => {
+                // Una programmata già fatta non torna da fare: si chiede se è stata rifatta.
+                if (!completa && programmata(f)) {
+                  setDaRifare({ faccenda: f, punto })
+                  return
+                }
                 void segna(f.id, completa)
-                // La Foresta (doc/08): ogni faccenda fatta è un arbusto, e lo si vede spuntare.
-                if (completa && punto) setArbusti((prima) => [...prima, { chiave: Date.now(), seed: f.id, ...punto }])
+                if (completa) spunta(f, punto)
               }}
+              onAssegna={(di) => void assegna(f.id, di)}
               onRinomina={(titolo) => void rinomina(f.id, titolo)}
               onElimina={() => void elimina(f.id)}
             />
@@ -80,6 +98,23 @@ export function CardFaccende({
             <AggiuntaRapida placeholder="Aggiungi faccenda" etichetta="Nuova faccenda" onCrea={crea} />
           </li>
         </ul>
+      )}
+      {daRifare && (
+        <Conferma
+          titolo="Rifatta oggi?"
+          conferma="Rifatta"
+          onAnnulla={() => setDaRifare(null)}
+          onConferma={() => {
+            void rifai(daRifare.faccenda.id)
+            spunta(daRifare.faccenda, daRifare.punto)
+            setDaRifare(null)
+          }}
+        >
+          <p>
+            <strong>{daRifare.faccenda.titolo}</strong> conta come fatta oggi, e i giorni per la prossima volta ripartono
+            da oggi.
+          </p>
+        </Conferma>
       )}
       {arbusti.map((a) => (
         <ArbustoCheSpunta
@@ -92,12 +127,15 @@ export function CardFaccende({
   )
 }
 
-interface ArbustoNuovo {
-  chiave: number
-  seed: number
-  /** Il centro del pulsante che l'ha spuntata, sullo schermo. */
+/** Il centro del pulsante che l'ha spuntata, sullo schermo. */
+interface Punto {
   x: number
   y: number
+}
+
+interface ArbustoNuovo extends Punto {
+  chiave: number
+  seed: number
 }
 
 /**
@@ -128,8 +166,10 @@ function ArbustoCheSpunta({ arbusto: { seed, x, y }, onFine }: { arbusto: Arbust
 
 interface RigaFaccendaProps {
   faccenda: Faccenda
+  oggi: Giorno
   /** `punto` è il centro del pulsante, per far spuntare l'arbusto lì. */
-  onSegna: (completa: boolean, punto?: { x: number; y: number }) => void
+  onSegna: (completa: boolean, punto: Punto) => void
+  onAssegna: (di: Persona) => void
   onRinomina: (titolo: string) => void
   onElimina: () => void
 }
@@ -137,14 +177,19 @@ interface RigaFaccendaProps {
 /**
  * Una faccenda: l'icona la segna fatta o da fare; il titolo, toccato, diventa un
  * campo (Invio o clic fuori salvano, Esc annulla) con accanto il cestino, che
- * elimina subito.
+ * elimina subito. Le ricorrenti hanno accanto al titolo l'icona del tipo e, da
+ * fatte, il giorno in cui tornano (e a chi tocca, se sono a turno). Prima del
+ * titolo il pallino di chi la fa, se è di qualcuno.
  */
-function RigaFaccenda({ faccenda: f, onSegna, onRinomina, onElimina }: RigaFaccendaProps) {
+function RigaFaccenda({ faccenda: f, oggi, onSegna, onAssegna, onRinomina, onElimina }: RigaFaccendaProps) {
   const [bozza, setBozza] = useState<string | null>(null)
   // Invio chiude il campo, e il campo che sparisce può perdere il fuoco:
   // senza questo il titolo si salverebbe due volte (come CampoTitolo).
   const aperto = useRef(false)
   const Icona = f.completa ? CircleCheck : Circle
+  const turno = prossimoTurno(f)
+  const torna = [quandoTorna(f, oggi), turno && `tocca ${aChi(turno)}`].filter(Boolean).join(' · ')
+  const daRifare = f.completa && programmata(f)
 
   const apri = () => {
     aperto.current = true
@@ -167,7 +212,7 @@ function RigaFaccenda({ faccenda: f, onSegna, onRinomina, onElimina }: RigaFacce
         role="checkbox"
         aria-checked={f.completa}
         aria-label={f.titolo}
-        title={f.completa ? 'Segna da fare' : 'Segna fatta'}
+        title={daRifare ? 'Rifatta oggi' : f.completa ? 'Segna da fare' : 'Segna fatta'}
         className={`grid size-8 shrink-0 touch-manipulation place-items-center rounded-lg ${
           f.completa ? 'bg-completo text-completo-testo' : 'bg-dafare text-dafare-testo'
         }`}
@@ -179,19 +224,32 @@ function RigaFaccenda({ faccenda: f, onSegna, onRinomina, onElimina }: RigaFacce
         <Icona className="size-4" aria-hidden="true" />
       </button>
 
+      {f.di && <PersonaDellaFaccenda persona={f.di} fatta={f.completa} onCambia={onAssegna} />}
+
       {bozza === null ? (
         <button
           type="button"
           title="Modifica"
           className={`min-w-0 flex-1 self-stretch rounded-lg px-1 text-left break-words hover:bg-postit-scuro active:bg-postit-bordo ${
-            f.completa ? 'text-testo-tenue line-through' : ''
+            f.completa ? 'text-testo-tenue' : ''
           }`}
           onClick={apri}
         >
-          {f.titolo}
-          {f.ricorrenza_id !== null && (
-            <Repeat className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue" aria-label="ricorrente" />
-          )}
+          {/* La barra solo sul titolo: il "torna …" sotto resta leggibile. */}
+          <span className={f.completa ? 'line-through' : ''}>{f.titolo}</span>
+          {ricorrente(f) &&
+            (programmata(f) ? (
+              <Hourglass
+                className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue"
+                aria-label="programmata"
+              />
+            ) : (
+              <CalendarSync
+                className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue"
+                aria-label="periodica"
+              />
+            ))}
+          {torna && <span className="block text-sm">{torna}</span>}
         </button>
       ) : (
         <input

@@ -88,30 +88,37 @@ Attività veloci e ripetitive che si spiegano da sole ("Passare l'aspirapolvere"
 
 - Una **card "Faccende"** (`broom`) nella **Dashboard**: è la **prima card delle colonne**, larga come quelle dei progetti (mezza pagina da PC). La stessa card, da sola, nella pagina **Faccende** (`#/faccende`).
 - Colore **post-it giallo**: fondo `#FFFBE3` (molto chiaro), bordi e divisori `#EFE4B0`, così si distingue dalle card bianche dei progetti.
-- Intestazione con le faccende **fatte oggi sul totale** (es. `2/5`).
-- Prima le **da fare**, dalla più vecchia; poi le **fatte**, dalla più recente, **grigie e barrate**.
+- Intestazione con le faccende **fatte oggi sul totale di oggi** (es. `2/5`): le ricorrenti fatte nei giorni scorsi non contano.
+- Prima le **da fare**, dalla più vecchia; poi le **fatte** oggi, dalla più recente, **grigie e barrate**; in fondo le **ricorrenti fatte**, da quella che torna prima.
 - **Toccare l'icona** a inizio riga (`circle` / `circle-check`) la segna fatta, senza conferma; toccarla di nuovo la riporta da fare.
 - **Toccare il titolo** lo rende modificabile: Invio o clic fuori salvano, Esc annulla; un titolo svuotato non si salva.
 - A fine riga il **cestino** (`trash-2`), **sempre visibile** come il pulsante Diario delle attività: elimina subito la faccenda, **senza conferma** (è un'attività usa e getta).
-- Le fatte restano visibili **fino a mezzanotte**, poi si **eliminano da sole** (all'apertura dell'app o al ritorno in primo piano).
+- Le fatte restano visibili **fino a mezzanotte**, poi si **eliminano da sole** (all'apertura dell'app o al ritorno in primo piano). Le **ricorrenti** fatte invece **restano nei completi** finché non tornano da fare, con sotto il titolo, in piccolo, **quando tornano** ("torna domani", "torna ven 12 dic", "in pausa").
 - Gli interruttori della Dashboard valgono anche qui: con **In corso** acceso o **Completi** spento le fatte si nascondono. Nella pagina Faccende si vedono sempre.
 - **Aggiunta rapida** come ultima riga, uguale a quella delle card dei progetti: "Aggiungi faccenda".
 - Le faccende non compaiono nel modale "Nuova attività".
-- Una faccenda creata da una ricorrenza ha accanto al titolo una piccola icona `repeat`.
+- Una faccenda creata da una ricorrenza ha accanto al titolo una piccola icona del tipo: `calendar-sync` per le **periodiche**, `hourglass` per le **programmate**.
+- Una faccenda **di qualcuno** ha prima del titolo un **pallino** con la sigla, nei colori della valigia: **J** blu per Jack, **A** rosso per Ale. Da fare, toccarlo la passa all'altro ("questa volta la faccio io"); fatta, è più chiaro e non si tocca. Le ricorrenti fatte **a turno** dicono sotto anche a chi tocca la prossima: "torna lun 21 dic · tocca ad Ale".
+- Toccare l'icona di una **periodica** fatta la riporta da fare, come le altre. Toccare quella di una **programmata** fatta chiede **"Rifatta oggi?"**: confermando conta come fatta oggi (spunta l'arbustino) e i giorni per la prossima volta ripartono da oggi.
 
 ## Faccende ricorrenti
 
-Pulizie e attività periodiche che si aggiungono da sole alle faccende ([04](04-modello-dati.md), `ricorrenze`).
+Pulizie e attività periodiche che si aggiungono da sole alle faccende ([04](04-modello-dati.md), `ricorrenze`). Di due tipi:
 
-- Nella pagina **Faccende**, sotto la card, una card bianca **"Ricorrenti"** (`repeat`): una riga per regola con titolo, frequenza a parole ("Ogni 2 settimane, lunedì e giovedì", "Ogni mese il 15", "Ogni anno l'8 dicembre"; "…, da quando la fai" per quelle dal completamento) e **prossima** data ("oggi", "domani", "ven 3 ott"); quelle in pausa grigie con `pause`. Ultima riga **"Nuova ricorrente"**.
+- **Periodica** (`calendar-sync`): torna sempre negli stessi giorni del calendario, anche se fatta prima o dopo. Es. la plastica il venerdì, quando passa il camion.
+- **Programmata** (`hourglass`): torna N giorni (o settimane) dopo l'ultima volta che la si fa. Es. innaffiare le piante: se si fa tardi, meglio aspettare qualche giorno che innaffiarle troppo spesso.
+
+- Nella pagina **Faccende**, sotto la card, una card bianca **"Ricorrenti"** (`repeat`): una riga per regola con l'icona del tipo, titolo, frequenza a parole ("Ogni 2 settimane, lunedì e giovedì", "Ogni mese il 15", "Ogni anno l'8 dicembre"; per le programmate "Ogni 3 giorni dall'ultima volta") e **prossima** data ("oggi", "domani", "ven 3 ott"), più "· tocca a Jack" per quelle a turno; a destra il pallino della persona, o `arrow-left-right` per quelle a turno; quelle in pausa grigie con `pause`. Ultima riga **"Nuova ricorrente"**.
 - **"Nuova ricorrente"** apre un **wizard** (a schermo intero su mobile), una domanda per passo, con la barra di avanzamento e *Indietro* / *Avanti*:
   1. **Cosa c'è da fare?** il titolo (Invio passa avanti);
-  2. **Ogni quanto?** righe grandi *Ogni giorno · Ogni settimana · Ogni 2 settimane · Ogni mese · Ogni anno*, che al tocco passano avanti da sole; *Personalizzata* apre "Ogni [− N +]" con *giorni / settimane / mesi / anni*;
-  3. **Quando?** i giorni della settimana (L M M G V S D, con *Lun–ven*, *Weekend*, *Tutti*), il giorno del mese (1–30 o *L'ultimo del mese*) o mese e giorno dell'anno; con "ogni N" anche **la prima volta**, tra le prossime N date. Si salta per *Ogni giorno*;
-  4. **Tutto giusto?** titolo, regola a parole, prima volta e le due dopo, la casella **Conta da quando la fai** (se la fai in ritardo, sposta avanti le prossime); *Crea*.
-- Toccare una riga apre lo stesso modale **in modifica**, con tutte le sezioni insieme (le frequenze come chip), **Conta da quando la fai**, **In pausa**, il riepilogo con le prossime date ed **Elimina** (rosso, con conferma): la faccenda già in elenco resta.
+  2. **Di chi è?** quattro righe grandi: *Tutti* (`users`), *Jack*, *Ale* (col loro pallino), che al tocco passano avanti, e *A turno* (`arrow-left-right`), che chiede prima **Chi comincia?** Jack o Ale;
+  3. **Che tipo di faccenda è?** due righe grandi, *Periodica* e *Programmata*, con un esempio; al tocco passano avanti;
+  4. **Ogni quanto?** per le periodiche righe grandi *Ogni giorno · Ogni settimana · Ogni 2 settimane · Ogni mese · Ogni anno*, che al tocco passano avanti da sole; *Personalizzata* apre "Ogni [− N +]" con *giorni / settimane / mesi / anni*. Per le programmate *Ogni 2 giorni · Ogni 3 giorni · Ogni settimana · Ogni 2 settimane*, e *Personalizzata* con "Ogni [− N +]" *giorni / settimane*;
+  5. **Quando?** per le periodiche i giorni della settimana (L M M G V S D, con *Lun–ven*, *Weekend*, *Tutti*), il giorno del mese (1–30 o *L'ultimo del mese*) o mese e giorno dell'anno; con "ogni N" anche **la prima volta**, tra le prossime N date (per le programmate solo questa, tra le prime 7). Si salta per *Ogni giorno*;
+  6. **Tutto giusto?** titolo, regola a parole, di chi ("A turno, comincia Jack"), prima volta e le due dopo (per le programmate "poi N giorni dopo ogni volta che la fai"); *Crea*.
+- Toccare una riga apre lo stesso modale **in modifica**, con tutte le sezioni insieme (di chi, tipo e frequenze come chip; per quelle a turno "Adesso tocca a" Jack o Ale), **In pausa**, il riepilogo con le prossime date ed **Elimina** (rosso, con conferma): la faccenda già in elenco resta. Cambiare tipo riparte dalla regola di quel tipo; una periodica che diventa programmata tiene più o meno la sua frequenza, in giorni.
 - Non si sceglie una data di inizio: la ricava l'app dalle scelte, e in modifica ritrova quella che dà le stesse date.
-- Arrivato il giorno, la faccenda compare nella card (all'apertura dell'app o al ritorno in primo piano). Se quella precedente è ancora da fare **non se ne aggiunge un'altra**. Con **Conta da quando la fai**, spuntarla fa ripartire le date da quel giorno: fatta in ritardo, salta la volta successiva.
+- Arrivato il giorno, la faccenda compare nella card (all'apertura dell'app o al ritorno in primo piano). Se quella precedente è ancora da fare **non se ne aggiunge un'altra**; se è fatta, lascia il posto alla nuova. Le programmate, spuntate, ripartono da quel giorno: fatte in ritardo, la volta dopo arriva N giorni dopo. Quelle **a turno** passano all'altro quando si fanno: saltata una volta, resta di chi la doveva fare.
 
 ## Valigia
 

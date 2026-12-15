@@ -5,11 +5,14 @@ import {
   descrivi,
   dopoCompletamento,
   formattaGiorno,
+  giorniProgrammata,
   giornoSettimanaDi,
+  intervalloProgrammata,
   inizioDa,
   occorrenzaDa,
   occorrenzaDopo,
   oggi,
+  perChi,
   prossimaDopoModifica,
   primeVolte,
   prossimeOccorrenze,
@@ -18,7 +21,8 @@ import {
   ULTIMO,
   type Scelte,
 } from './ricorrenze'
-import type { Regola, Ricorrenza } from './tipi'
+import { altra, type Persona } from './persone'
+import type { DiChi, Regola, Ricorrenza } from './tipi'
 
 const regola = (campi: Partial<Regola> = {}): Regola => ({
   unita: 'giorno',
@@ -103,6 +107,8 @@ describe('daCreare', () => {
     id: 1,
     titolo: 'Pulire il bagno',
     ...regola(),
+    di: null,
+    turno: null,
     prossima: '2026-09-25',
     ultima: null,
     attiva: true,
@@ -158,6 +164,8 @@ describe('daSalvare', () => {
         inizio: '2026-09-25',
         attiva: true,
         dal_completamento: false,
+        di: null,
+        turno: null,
       },
       '2026-09-25',
     )
@@ -172,6 +180,8 @@ describe('daSalvare', () => {
         inizio: '2026-09-25',
         attiva: true,
         dal_completamento: false,
+        di: null,
+        turno: null,
       },
       '2026-09-25',
     )
@@ -188,6 +198,8 @@ describe('daSalvare', () => {
         inizio: '2026-09-25',
         attiva: true,
         dal_completamento: false,
+        di: null,
+        turno: null,
       },
       '2026-09-25',
     )
@@ -287,6 +299,8 @@ describe('scelte del modale', () => {
       ultima: '2026-09-21',
       attiva: true,
       dal_completamento: false,
+      di: null,
+      turno: null,
       creata_il: '2026-09-01T10:00:00Z',
     }
     const s = scelteDa(ricorrenza, oggi)
@@ -298,5 +312,68 @@ describe('scelte del modale', () => {
 
   it('descrive l’ultimo giorno del mese', () => {
     expect(descrivi(regolaDa(scelte({ unita: 'mese', giornoMese: ULTIMO }), oggi))).toBe('Ogni mese l’ultimo giorno')
+  })
+})
+
+describe('programmate', () => {
+  it('a parole, in giorni o in settimane', () => {
+    const programmata = (ogni: number) => ({ ...regola({ ogni }), dal_completamento: true })
+    expect(descrivi(programmata(1))).toBe('Ogni giorno dall’ultima volta')
+    expect(descrivi(programmata(3))).toBe('Ogni 3 giorni dall’ultima volta')
+    expect(descrivi(programmata(7))).toBe('Ogni settimana dall’ultima volta')
+    expect(descrivi(programmata(14))).toBe('Ogni 2 settimane dall’ultima volta')
+    expect(descrivi({ ...regola({ ogni: 3 }), dal_completamento: false })).toBe('Ogni 3 giorni')
+  })
+
+  it('giorni e settimane', () => {
+    expect(intervalloProgrammata(10)).toEqual({ quanti: 10, unita: 'giorni' })
+    expect(intervalloProgrammata(21)).toEqual({ quanti: 3, unita: 'settimane' })
+    expect(giorniProgrammata(3, 'settimane')).toBe(21)
+    expect(giorniProgrammata(10, 'giorni')).toBe(10)
+  })
+
+  it('si salvano in giorni, e tornano N giorni dopo la volta che le fai', () => {
+    const dati = {
+      titolo: ' Piante ',
+      ...regola({ unita: 'settimana', ogni: 2, giorni: [1] }),
+      attiva: true,
+      dal_completamento: true,
+      di: null,
+      turno: null,
+    }
+    const salvata = daSalvare(dati, '2026-09-25')
+    expect(salvata).toMatchObject({ titolo: 'Piante', unita: 'giorno', ogni: 14, giorni: null })
+    expect(dopoCompletamento(salvata, '2026-10-03')).toEqual({ inizio: '2026-10-03', prossima: '2026-10-17' })
+  })
+})
+
+describe('di chi', () => {
+  const dati = (di: DiChi, turno: Persona | null) => ({
+    titolo: 'Bagno',
+    ...regola({ unita: 'settimana', giorni: [1] }),
+    attiva: true,
+    dal_completamento: false,
+    di,
+    turno,
+  })
+
+  it('il turno si tiene solo per quelle a turno, e comincia Jack se non è scelto', () => {
+    expect(daSalvare(dati('turno', 'ale'), '2026-09-25')).toMatchObject({ di: 'turno', turno: 'ale' })
+    expect(daSalvare(dati('turno', null), '2026-09-25')).toMatchObject({ di: 'turno', turno: 'jack' })
+    expect(daSalvare(dati('jack', 'ale'), '2026-09-25')).toMatchObject({ di: 'jack', turno: null })
+    expect(daSalvare(dati(null, 'ale'), '2026-09-25')).toMatchObject({ di: null, turno: null })
+  })
+
+  it('la faccenda creata è di chi è di turno, o della sua persona', () => {
+    expect(perChi({ di: 'turno', turno: 'ale' })).toBe('ale')
+    expect(perChi({ di: 'jack', turno: null })).toBe('jack')
+    expect(perChi({ di: null, turno: null })).toBeNull()
+  })
+})
+
+describe('altra', () => {
+  it('il turno passa all’altro', () => {
+    expect(altra('jack')).toBe('ale')
+    expect(altra('ale')).toBe('jack')
   })
 })

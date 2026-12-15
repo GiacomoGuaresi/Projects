@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ChevronRight, Pause, Plus, Repeat } from 'lucide-react'
+import { ArrowLeftRight, CalendarSync, ChevronRight, Hourglass, Pause, Plus, Repeat } from 'lucide-react'
 import { descrivi, formattaGiorno, oggi } from '../dominio/ricorrenze'
 import type { Ricorrenza } from '../dominio/tipi'
 import { ModaleRicorrenza } from './ModaleRicorrenza'
+import { aChi, BadgePersona, infoPersone } from './Persona'
 import type { useRicorrenze } from './useRicorrenze'
 
 interface Props {
@@ -11,7 +12,8 @@ interface Props {
 
 /**
  * Le faccende ricorrenti (doc/08-interfaccia.md, "Faccende ricorrenti"): una
- * riga per regola con la frequenza a parole e il giorno in cui tornerà. Toccata
+ * riga per regola con l'icona del tipo (periodica o programmata), la frequenza
+ * a parole, il giorno in cui tornerà e di chi è (a turno: a chi tocca). Toccata
  * apre il modale; in fondo "Nuova ricorrente".
  */
 export function CardRicorrenze({ ricorrenze: { stato, ricarica, crea, modifica, elimina } }: Props) {
@@ -77,6 +79,7 @@ export function CardRicorrenze({ ricorrenze: { stato, ricarica, crea, modifica, 
 }
 
 function RigaRicorrenza({ ricorrenza: r, oggi, onApri }: { ricorrenza: Ricorrenza; oggi: string; onApri: () => void }) {
+  const Tipo = r.dal_completamento ? Hourglass : CalendarSync
   return (
     <button
       type="button"
@@ -85,11 +88,14 @@ function RigaRicorrenza({ ricorrenza: r, oggi, onApri }: { ricorrenza: Ricorrenz
       }`}
       onClick={onApri}
     >
+      <Tipo
+        className="size-4 shrink-0 text-testo-tenue"
+        aria-label={r.dal_completamento ? 'programmata' : 'periodica'}
+      />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="break-words">{r.titolo}</span>
         <span className="text-sm text-testo-tenue">
-          {descrivi(r)}
-          {r.dal_completamento && ', da quando la fai'} ·{' '}
+          {descrivi(r)} ·{' '}
           {r.attiva ? (
             // Una già creata oggi ha `prossima` nel futuro; una arretrata si crea alla prossima lettura.
             `prossima ${formattaGiorno(r.prossima < oggi ? oggi : r.prossima, oggi)}`
@@ -99,8 +105,18 @@ function RigaRicorrenza({ ricorrenza: r, oggi, onApri }: { ricorrenza: Ricorrenz
               in pausa
             </span>
           )}
+          {r.di === 'turno' && r.turno && ` · tocca ${aChi(r.turno)}`}
         </span>
       </span>
+      {r.di === 'turno' && (
+        <ArrowLeftRight className="size-4 shrink-0 text-testo-tenue" aria-label="a turno" />
+      )}
+      {(r.di === 'jack' || r.di === 'ale') && (
+        <span title={`Di ${infoPersone[r.di].nome}`}>
+          <BadgePersona persona={r.di} />
+          <span className="sr-only">di {infoPersone[r.di].nome}</span>
+        </span>
+      )}
       <ChevronRight className="size-4 shrink-0 text-testo-tenue" aria-hidden="true" />
     </button>
   )
