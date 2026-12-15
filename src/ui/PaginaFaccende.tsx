@@ -36,7 +36,7 @@ export function PaginaFaccende({ faccende, onAvviso }: Props) {
         <strong>programmate</strong> tornano un certo numero di giorni dopo l'ultima volta: se ne rifai una in anticipo,
         toccala nei completi e il conto riparte da oggi. Se quella precedente non è ancora fatta, non se ne aggiunge
         un'altra. Quelle <strong>a turno</strong> passano all'altro quando le fai: se una volta si salta, resta di chi
-        la doveva fare. Tocca il pallino J/A di una faccenda per darla all'altro.
+        la doveva fare. Tocca la chip Jack/Ale di una faccenda per darla all'altro.
       </p>
     </div>
   )

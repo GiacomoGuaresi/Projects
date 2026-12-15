@@ -93,7 +93,7 @@ Attività veloci e ripetitive, senza attributi ([08](08-interfaccia.md), "Faccen
 | creata_il | timestamptz | default `now()` | ordina le da fare |
 | completata_il | timestamptz | trigger | `now()` quando diventa completa (o quando una già completa riceve una data nuova: "rifatta", da `012`), `NULL` se riaperta |
 | ricorrenza_id | bigint | FK → `ricorrenze`, `on delete set null` | la ricorrenza che l'ha creata; eliminata la ricorrenza, la faccenda resta |
-| di | text | `jack` · `ale` · NULL | chi la fa (da `013`); NULL = chiunque. La mette la ricorrenza che la crea; si cambia toccando il pallino J/A |
+| di | text | `jack` · `ale` · NULL | chi la fa (da `013`); NULL = chiunque. La mette la ricorrenza che la crea; si cambia toccando la chip Jack/Ale |
 
 Indice univoco parziale **`faccende_una_aperta_per_ricorrenza`** su `ricorrenza_id` `where not completa`: al massimo una faccenda da fare per ricorrenza.
 
@@ -136,7 +136,7 @@ Le occorrenze saltate (app non aperta per giorni) non si recuperano: si crea una
 
 **Programmate**: quando si spunta una faccenda di una ricorrenza con `dal_completamento`, l'app (e Nightstand) sposta `inizio` al giorno in cui è fatta e ricalcola `prossima` = quel giorno + N (`dopoCompletamento`). Togliere la spunta non la riporta indietro. Una programmata **già fatta** si può **rifare**: l'app aggiorna `completata_il` (il trigger lo porta a `now()` e conta un arbusto) e la ricorrenza riparte da oggi allo stesso modo.
 
-**A turno** (`di = 'turno'`): la faccenda creata è di chi ha il `turno`. Il turno **passa all'altro quando la faccenda viene fatta** (trigger `passa_turno`, anche da Nightstand) e torna indietro se la si riapre; una rifatta non lo tocca. Se si salta una volta, resta aperta la stessa faccenda, della stessa persona, e non se ne aggiunge un'altra. Cambiare il pallino di una faccenda aperta ("questa volta la faccio io") cambia `faccende.di`: chi la fa passa il turno all'altro. Cambiando `di` di una ricorrenza, l'app riassegna anche la sua faccenda aperta. `013` ha unito le coppie fatte a mano "(Jack) X" / "(Ale) X" in una "X" a turno ogni metà del tempo, e trasformato gli altri prefissi in `di`.
+**A turno** (`di = 'turno'`): la faccenda creata è di chi ha il `turno`. Il turno **passa all'altro quando la faccenda viene fatta** (trigger `passa_turno`, anche da Nightstand) e torna indietro se la si riapre; una rifatta non lo tocca. Se si salta una volta, resta aperta la stessa faccenda, della stessa persona, e non se ne aggiunge un'altra. Cambiare la chip di una faccenda aperta ("questa volta la faccio io") cambia `faccende.di`: chi la fa passa il turno all'altro. Cambiando `di` di una ricorrenza, l'app riassegna anche la sua faccenda aperta. `013` ha unito le coppie fatte a mano "(Jack) X" / "(Ale) X" in una "X" a turno ogni metà del tempo, e trasformato gli altri prefissi in `di`.
 
 ## `projects.valigia`, `projects.valigia_spunte` e `projects.valigia_extra`
 

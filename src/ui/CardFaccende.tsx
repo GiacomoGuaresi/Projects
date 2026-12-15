@@ -179,7 +179,7 @@ interface RigaFaccendaProps {
  * campo (Invio o clic fuori salvano, Esc annulla) con accanto il cestino, che
  * elimina subito. Le ricorrenti hanno accanto al titolo l'icona del tipo e, da
  * fatte, il giorno in cui tornano (e a chi tocca, se sono a turno). Prima del
- * titolo il pallino di chi la fa, se è di qualcuno.
+ * titolo la chip di chi la fa, se è di qualcuno.
  */
 function RigaFaccenda({ faccenda: f, oggi, onSegna, onAssegna, onRinomina, onElimina }: RigaFaccendaProps) {
   const [bozza, setBozza] = useState<string | null>(null)

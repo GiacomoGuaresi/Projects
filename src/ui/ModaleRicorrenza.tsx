@@ -24,7 +24,7 @@ import {
 import { UNITA, type DatiRicorrenza, type DiChi, type Ricorrenza, type Unita } from '../dominio/tipi'
 import { Conferma } from './Conferma'
 import { Modale } from './Modale'
-import { aChi, BadgePersona, infoPersone } from './Persona'
+import { aChi, infoPersone, PallinoPersona } from './Persona'
 
 interface Props {
   /** Se manca, è una ricorrenza nuova: il modale diventa un wizard. */
@@ -79,7 +79,7 @@ const DI_CHI: { di: DiChi; etichetta: string; aiuto: string }[] = [
 
 /** L'icona di una scelta di "di chi". */
 function IconaDiChi({ di }: { di: DiChi }) {
-  if (di === 'jack' || di === 'ale') return <BadgePersona persona={di} />
+  if (di === 'jack' || di === 'ale') return <span className="grid size-5 shrink-0 place-items-center"><PallinoPersona persona={di} /></span>
   const Icona = di === 'turno' ? ArrowLeftRight : Users
   return <Icona className="size-5 shrink-0 text-salvia-scura" aria-hidden="true" />
 }
@@ -313,7 +313,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
             className={`inline-flex items-center justify-center gap-2 ${scelta(turno === p, 'rounded-[11px] px-2')}`}
             onClick={() => scegliTurno(p)}
           >
-            <BadgePersona persona={p} tenue={turno !== p} />
+            <PallinoPersona persona={p} />
             {infoPersone[p].nome}
           </button>
         ))}

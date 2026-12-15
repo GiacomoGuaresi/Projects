@@ -1,5 +1,5 @@
 // Jack e Ale nell'interfaccia: nome, sigla e colori (src/index.css), per le
-// caselle della valigia e il pallino "di chi è" delle faccende.
+// caselle della valigia e la chip "di chi è" delle faccende.
 
 import { altra, type Persona } from '../dominio/persone'
 
@@ -28,21 +28,28 @@ export function aChi(persona: Persona): string {
   return `${persona === 'ale' ? 'ad' : 'a'} ${infoPersone[persona].nome}`
 }
 
-/** Il pallino con la sigla, pieno nel colore della persona. */
+/** La chip col nome, piena nel colore della persona (chiara con `tenue`). */
 export function BadgePersona({ persona, tenue = false }: { persona: Persona; tenue?: boolean }) {
-  const { sigla, vuota, presa } = infoPersone[persona]
+  const { nome, vuota, presa } = infoPersone[persona]
   return (
     <span
-      className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${tenue ? vuota : presa}`}
+      className={`inline-flex h-6 shrink-0 items-center justify-center rounded-full px-2.5 text-xs leading-none font-semibold ${
+        tenue ? vuota : presa
+      }`}
       aria-hidden="true"
     >
-      {sigla}
+      {nome}
     </span>
   )
 }
 
+/** Solo il pallino del colore, dove il nome è già scritto accanto. */
+export function PallinoPersona({ persona }: { persona: Persona }) {
+  return <span className={`size-3 shrink-0 rounded-full ${infoPersone[persona].pallino}`} aria-hidden="true" />
+}
+
 /**
- * Il pallino di una faccenda: da fare, toccato passa all'altro ("questa volta
+ * La chip di una faccenda: da fare, toccato passa all'altro ("questa volta
  * la faccio io"); fatta, è solo da vedere.
  */
 export function PersonaDellaFaccenda({
@@ -57,7 +64,7 @@ export function PersonaDellaFaccenda({
   const { nome } = infoPersone[persona]
   if (fatta) {
     return (
-      <span className="grid size-8 shrink-0 place-items-center" title={`L'ha fatta ${nome}`}>
+      <span className="flex min-h-8 shrink-0 items-center px-0.5" title={`L'ha fatta ${nome}`}>
         <BadgePersona persona={persona} tenue />
         <span className="sr-only">{nome}</span>
       </span>
@@ -67,7 +74,7 @@ export function PersonaDellaFaccenda({
   return (
     <button
       type="button"
-      className="grid size-8 shrink-0 touch-manipulation place-items-center rounded-lg hover:bg-postit-scuro"
+      className="flex min-h-8 shrink-0 touch-manipulation items-center rounded-lg px-0.5 hover:bg-postit-scuro"
       title={`Tocca a ${nome}: toccala per darla a ${altro}`}
       aria-label={`Di ${nome}, passala a ${altro}`}
       onClick={() => onCambia(altra(persona))}
