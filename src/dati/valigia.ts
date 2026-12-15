@@ -25,6 +25,8 @@ interface RigaValigia {
   tipi: string[]
   /** null finché nessuno la sceglie: vale la stagione di oggi. */
   stagione: string | null
+  /** Le risposte accese del wizard; quelle sconosciute l'app le ignora. */
+  opzioni: string[] | null
   in_lista: boolean
 }
 
@@ -59,7 +61,7 @@ export class ValigiaSupabase {
 
   async leggi(): Promise<StatoValigia> {
     const [valigia, spunte, aggiunte] = await Promise.all([
-      this.client.from('valigia').select('giorni, tipi, stagione, in_lista').single(),
+      this.client.from('valigia').select('giorni, tipi, stagione, opzioni, in_lista').single(),
       this.client.from('valigia_spunte').select('chiave'),
       this.client.from('valigia_extra').select('id, etichetta, di').order('id'),
     ])
@@ -82,7 +84,13 @@ export class ValigiaSupabase {
   async salvaViaggio(viaggio: Viaggio, inLista: boolean): Promise<void> {
     const { error } = await this.client
       .from('valigia')
-      .update({ giorni: viaggio.giorni, tipi: viaggio.tipi, stagione: viaggio.stagione, in_lista: inLista })
+      .update({
+        giorni: viaggio.giorni,
+        tipi: viaggio.tipi,
+        stagione: viaggio.stagione,
+        opzioni: viaggio.opzioni,
+        in_lista: inLista,
+      })
       .eq('id', true)
     if (error) throw fallita('Viaggio non salvato', error)
   }

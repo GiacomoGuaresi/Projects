@@ -3,6 +3,9 @@ import {
   CATALOGO,
   caselle,
   categoriaExtra,
+  conOpzione,
+  conTipo,
+  domandaVisibile,
   chiaviExtra,
   etichettaExtra,
   extraDaPrendere,
@@ -10,6 +13,8 @@ import {
   giorniValidi,
   listaPerViaggio,
   numeroExtra,
+  opzioniAttive,
+  opzioniSuggerite,
   spunteValide,
   VIAGGIO_PREDEFINITO,
   viaggioDaRiga,
@@ -33,7 +38,7 @@ describe('CATALOGO', () => {
 
 describe('listaPerViaggio', () => {
   it('senza tipi mostra solo le voci generiche', () => {
-    const viaggio: Viaggio = { giorni: 3, tipi: [], stagione: 'estate' }
+    const viaggio: Viaggio = { giorni: 3, tipi: [], stagione: 'estate', opzioni: [] }
     expect(ids(viaggio)).toContain('spazzolino')
     expect(ids(viaggio)).not.toContain('sacco-lenzuolo')
     expect(categorie(viaggio)).not.toContain('spiaggia')
@@ -41,31 +46,70 @@ describe('listaPerViaggio', () => {
   })
 
   it('un tipo aggiunge le sue voci e le sue categorie', () => {
-    const viaggio: Viaggio = { giorni: 3, tipi: ['mare'], stagione: 'estate' }
-    expect(ids(viaggio)).toContain('costume')
-    expect(categorie(viaggio)).toContain('spiaggia')
-    expect(ids(viaggio)).not.toContain('scarponi')
+    const viaggio: Viaggio = { giorni: 3, tipi: ['mare'], stagione: 'estate', opzioni: [] }
+    expect(ids(viaggio)).toContain('pareo')
+    expect(ids(viaggio)).toContain('sandali')
+    expect(ids(viaggio)).not.toContain('micropile')
+    expect(categorie({ giorni: 3, tipi: ['rifugio'], stagione: 'estate', opzioni: [] })).toContain('rifugio')
   })
 
   it('basta uno dei tipi della voce', () => {
-    expect(categorie({ giorni: 3, tipi: ['rifugio'], stagione: 'estate' })).toContain('escursioni')
-    expect(categorie({ giorni: 3, tipi: ['montagna'], stagione: 'estate' })).toContain('escursioni')
-    expect(categorie({ giorni: 3, tipi: ['montagna'], stagione: 'estate' })).not.toContain('rifugio')
+    expect(ids({ giorni: 3, tipi: ['rifugio'], stagione: 'estate', opzioni: [] })).toContain('giacca-vento')
+    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'estate', opzioni: [] })).toContain('giacca-vento')
+    expect(categorie({ giorni: 3, tipi: ['montagna'], stagione: 'estate', opzioni: [] })).not.toContain('rifugio')
   })
 
-  it('dice quali tipi scelti hanno fatto comparire voci e categorie', () => {
-    const lista = listaPerViaggio({ giorni: 3, tipi: ['mare', 'rifugio'], stagione: 'estate' })
+  it('le risposte del wizard aggiungono le loro voci e categorie', () => {
+    const senza: Viaggio = { giorni: 3, tipi: ['mare'], stagione: 'estate', opzioni: [] }
+    expect(ids(senza)).not.toContain('costume')
+    expect(categorie(senza)).not.toContain('spiaggia')
+    expect(categorie(senza)).not.toContain('cucina')
+    expect(ids(senza)).not.toContain('abiti-eleganti')
+    expect(ids(senza)).not.toContain('passaporto')
+
+    const con: Viaggio = { ...senza, opzioni: ['bagno', 'estero', 'aereo', 'cucina', 'elegante'] }
+    expect(ids(con)).toContain('costume')
+    expect(categorie(con)).toContain('spiaggia')
+    expect(categorie(con)).toContain('cucina')
+    expect(categorie(con)).toContain('estero')
+    expect(ids(con)).toContain('liquidi')
+    expect(ids(con)).toContain('abiti-eleganti')
+    expect(ids(con)).not.toContain('documenti-auto')
+  })
+
+  it('bagno senza mare: piscina sì, snorkeling no', () => {
+    const piscina: Viaggio = { giorni: 3, tipi: ['citta'], stagione: 'estate', opzioni: ['bagno'] }
+    expect(ids(piscina)).toContain('telo')
+    expect(ids(piscina)).not.toContain('snorkeling')
+  })
+
+  it('le escursioni non dipendono più dal tipo', () => {
+    expect(categorie({ giorni: 3, tipi: ['montagna'], stagione: 'estate', opzioni: [] })).not.toContain('escursioni')
+    expect(categorie({ giorni: 3, tipi: [], stagione: 'estate', opzioni: ['escursioni'] })).toContain('escursioni')
+  })
+
+  it('una risposta la cui domanda non si fa non conta (la neve al mare d\'estate)', () => {
+    const mare: Viaggio = { giorni: 3, tipi: ['mare'], stagione: 'estate', opzioni: ['sci'] }
+    expect(categorie(mare)).not.toContain('neve')
+    expect(opzioniAttive(mare)).toEqual([])
+    expect(categorie({ ...mare, tipi: ['montagna'] })).toContain('neve')
+    expect(categorie({ ...mare, stagione: 'inverno' })).toContain('neve')
+  })
+
+  it('dice quali tipi e risposte hanno fatto comparire voci e categorie', () => {
+    const lista = listaPerViaggio({ giorni: 3, tipi: ['mare', 'rifugio'], stagione: 'estate', opzioni: ['bagno', 'escursioni'] })
     const voci = lista.flatMap((c) => c.voci)
     expect(voci.find((v) => v.id === 'solare')?.tipi).toEqual(['mare', 'rifugio'])
-    expect(voci.find((v) => v.id === 'scarponi')?.tipi).toEqual(['rifugio'])
+    expect(voci.find((v) => v.id === 'scarponi')?.opzioni).toEqual(['escursioni'])
     expect(voci.find((v) => v.id === 'spazzolino')?.tipi).toEqual([])
-    expect(lista.find((c) => c.id === 'spiaggia')?.tipi).toEqual(['mare'])
+    expect(voci.find((v) => v.id === 'spazzolino')?.opzioni).toEqual([])
+    expect(lista.find((c) => c.id === 'spiaggia')?.opzioni).toEqual(['bagno'])
     expect(lista.find((c) => c.id === 'beauty')?.tipi).toEqual([])
   })
 
   it('la stagione aggiunge e toglie le sue voci', () => {
-    const inverno: Viaggio = { giorni: 3, tipi: [], stagione: 'inverno' }
-    const estate: Viaggio = { giorni: 3, tipi: [], stagione: 'estate' }
+    const inverno: Viaggio = { giorni: 3, tipi: [], stagione: 'inverno', opzioni: [] }
+    const estate: Viaggio = { giorni: 3, tipi: [], stagione: 'estate', opzioni: [] }
     expect(ids(inverno)).toContain('cappotto')
     expect(ids(inverno)).toContain('berretto')
     expect(ids(estate)).not.toContain('cappotto')
@@ -74,15 +118,15 @@ describe('listaPerViaggio', () => {
   })
 
   it('tipo e stagione devono andare bene tutti e due', () => {
-    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'inverno' })).toContain('ciaspole')
-    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'estate' })).not.toContain('ciaspole')
-    expect(ids({ giorni: 3, tipi: ['citta'], stagione: 'inverno' })).not.toContain('ciaspole')
-    expect(ids({ giorni: 3, tipi: ['mare'], stagione: 'estate' })).toContain('abiti-leggeri')
-    expect(ids({ giorni: 3, tipi: ['mare'], stagione: 'inverno' })).not.toContain('abiti-leggeri')
+    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'inverno', opzioni: [] })).toContain('ciaspole')
+    expect(ids({ giorni: 3, tipi: ['montagna'], stagione: 'estate', opzioni: [] })).not.toContain('ciaspole')
+    expect(ids({ giorni: 3, tipi: ['citta'], stagione: 'inverno', opzioni: [] })).not.toContain('ciaspole')
+    expect(ids({ giorni: 3, tipi: ['mare'], stagione: 'estate', opzioni: [] })).toContain('abiti-leggeri')
+    expect(ids({ giorni: 3, tipi: ['mare'], stagione: 'inverno', opzioni: [] })).not.toContain('abiti-leggeri')
   })
 
   it('porta il dettaglio delle voci raggruppate', () => {
-    const portafogli = listaPerViaggio({ giorni: 3, tipi: [], stagione: 'estate' })
+    const portafogli = listaPerViaggio({ giorni: 3, tipi: [], stagione: 'estate', opzioni: [] })
       .flatMap((c) => c.voci)
       .find((v) => v.id === 'portafogli')
     expect(portafogli?.dettaglio).toContain('patente')
@@ -90,7 +134,7 @@ describe('listaPerViaggio', () => {
 
   it('le quantità seguono i giorni, con un tetto', () => {
     const quantita = (giorni: number, id: string) =>
-      listaPerViaggio({ giorni, tipi: [], stagione: 'estate' })
+      listaPerViaggio({ giorni, tipi: [], stagione: 'estate', opzioni: [] })
         .flatMap((c) => c.voci)
         .find((v) => v.id === id)?.quantita
     expect(quantita(3, 'calzini')).toBe(3)
@@ -118,7 +162,7 @@ describe('caselle', () => {
   })
 
   it('la lista porta di chi è ogni voce', () => {
-    const voci = listaPerViaggio({ giorni: 3, tipi: [], stagione: 'estate' }).flatMap((c) => c.voci)
+    const voci = listaPerViaggio({ giorni: 3, tipi: [], stagione: 'estate', opzioni: [] }).flatMap((c) => c.voci)
     expect(voci.find((v) => v.id === 'calzini')?.di).toBe('entrambi')
     expect(voci.find((v) => v.id === 'rasoio')?.di).toBe('jack')
     expect(voci.find((v) => v.id === 'chiavi')?.di).toBe('comune')
@@ -140,12 +184,23 @@ describe('viaggioDaRiga', () => {
       giorni: 4,
       tipi: ['mare', 'rifugio'],
       stagione: 'estate',
+      opzioni: [],
     })
     expect(viaggioDaRiga({ giorni: 500, tipi: [], stagione: 'inverno' })).toEqual({
       giorni: 30,
       tipi: [],
       stagione: 'inverno',
+      opzioni: [],
     })
+  })
+
+  it('tiene le risposte note, nell\'ordine, anche senza colonna', () => {
+    expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'estate', opzioni: ['sci', 'boh', 'bagno', 'bagno'] }).opzioni).toEqual([
+      'bagno',
+      'sci',
+    ])
+    expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'estate', opzioni: null }).opzioni).toEqual([])
+    expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'estate' }).opzioni).toEqual([])
   })
 
   it('senza stagione scelta, o sconosciuta, usa quella di oggi', () => {
@@ -155,6 +210,38 @@ describe('viaggioDaRiga', () => {
     expect(viaggioDaRiga({ giorni: 3, tipi: [] }, ferragosto).stagione).toBe('estate')
     expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'boh' }, ferragosto).stagione).toBe('estate')
     expect(viaggioDaRiga({ giorni: 3, tipi: [], stagione: 'autunno' }, ferragosto).stagione).toBe('autunno')
+  })
+})
+
+describe('risposte del wizard', () => {
+  const base: Viaggio = { giorni: 3, tipi: [], stagione: 'estate', opzioni: [] }
+
+  it('accendere un tipo accende le risposte suggerite, spegnerlo non le spegne', () => {
+    expect(conTipo(base, 'mare', true)).toMatchObject({ tipi: ['mare'], opzioni: ['bagno'] })
+    expect(conTipo(base, 'campeggio', true).opzioni).toEqual(['cucina'])
+    expect(conTipo(base, 'montagna', true).opzioni).toEqual(['escursioni'])
+    expect(conTipo({ ...base, stagione: 'inverno' }, 'montagna', true).opzioni).toEqual(['escursioni', 'sci'])
+    expect(conTipo(base, 'citta', true).opzioni).toEqual([])
+    const alMare = conTipo(base, 'mare', true)
+    expect(conTipo(alMare, 'mare', false)).toMatchObject({ tipi: [], opzioni: ['bagno'] })
+  })
+
+  it('conOpzione tiene l\'ordine e non ripete', () => {
+    expect(conOpzione(['sci'], 'bagno', true)).toEqual(['bagno', 'sci'])
+    expect(conOpzione(['bagno', 'sci'], 'bagno', true)).toEqual(['bagno', 'sci'])
+    expect(conOpzione(['bagno', 'sci'], 'bagno', false)).toEqual(['sci'])
+  })
+
+  it('la domanda sulla neve si fa in montagna, in rifugio o d\'inverno', () => {
+    expect(domandaVisibile('sci', base)).toBe(false)
+    expect(domandaVisibile('sci', { ...base, tipi: ['rifugio'] })).toBe(true)
+    expect(domandaVisibile('sci', { ...base, stagione: 'inverno' })).toBe(true)
+    expect(domandaVisibile('bagno', base)).toBe(true)
+  })
+
+  it('suggerisce per ogni tipo', () => {
+    expect(opzioniSuggerite('mare', 'estate')).toEqual(['bagno'])
+    expect(opzioniSuggerite('rifugio', 'inverno')).toEqual(['escursioni'])
   })
 })
 
@@ -187,9 +274,9 @@ describe('voci aggiunte', () => {
   })
 
   it('la card c\'è anche da vuota', () => {
-    expect(extraDaPrendere([])).toEqual({ id: 'extra', titolo: 'Per questo viaggio', tipi: [], voci: [] })
+    expect(extraDaPrendere([])).toEqual({ id: 'extra', titolo: 'Per questo viaggio', tipi: [], opzioni: [], voci: [] })
     expect(extraDaPrendere([regalo]).voci).toEqual([
-      { id: 'extra-3', etichetta: 'Regalo per la nonna', di: 'comune', tipi: [] },
+      { id: 'extra-3', etichetta: 'Regalo per la nonna', di: 'comune', tipi: [], opzioni: [] },
     ])
   })
 

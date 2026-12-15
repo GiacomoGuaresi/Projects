@@ -1,6 +1,7 @@
 // La lista per fare la valigia (doc/08-interfaccia.md, "Valigia"): nata dalla
 // lista di controllo per le vacanze del blog di Action, poi ritagliata su di noi,
-// divisa in categorie; tipo di viaggio e stagione decidono quali si vedono, i giorni le quantità.
+// divisa in categorie; tipo di viaggio, stagione e risposte del wizard (OPZIONI)
+// decidono quali si vedono, i giorni le quantità.
 // Viaggio e spunte stanno nel database, condivisi tra i telefoni (dati/valigia.ts).
 
 import { STAGIONI, stagione, type Stagione } from './ambiente'
@@ -16,6 +17,23 @@ export const TIPI_VIAGGIO = [
   'campeggio',
 ] as const
 export type TipoViaggio = (typeof TIPI_VIAGGIO)[number]
+
+/**
+ * Le risposte sì/no del wizard (e i mezzi con cui si viaggia): ognuna accesa
+ * fa comparire le sue voci, come i tipi di viaggio.
+ */
+export const OPZIONI = [
+  'bagno',
+  'escursioni',
+  'estero',
+  'auto',
+  'aereo',
+  'treno',
+  'cucina',
+  'elegante',
+  'sci',
+] as const
+export type Opzione = (typeof OPZIONI)[number]
 
 /**
  * Di chi è una voce: di tutti e due, una casella a testa (il predefinito, es.
@@ -39,6 +57,8 @@ export interface Voce {
   per?: readonly TipoViaggio[]
   /** Serve solo in queste stagioni, oltre alla regola dei tipi. Senza: in ogni stagione. */
   stagioni?: readonly Stagione[]
+  /** Serve se il viaggio ha almeno una di queste risposte, oltre alle altre regole. */
+  con?: readonly Opzione[]
   /** Quanti ne servono per la durata del viaggio. */
   quantita?: (giorni: number) => number
 }
@@ -46,9 +66,10 @@ export interface Voce {
 export interface Categoria {
   id: string
   titolo: string
-  /** Come `Voce.per` e `Voce.stagioni`, per tutta la categoria. */
+  /** Come `Voce.per`, `Voce.stagioni` e `Voce.con`, per tutta la categoria. */
   per?: readonly TipoViaggio[]
   stagioni?: readonly Stagione[]
+  con?: readonly Opzione[]
   voci: readonly Voce[]
 }
 
@@ -77,6 +98,23 @@ export const CATALOGO: readonly Categoria[] = [
         dettaglio: "Carta d'identità, patente, tessera sanitaria, bancomat / carta di credito, contanti",
       },
       { id: 'chiavi', di: 'comune', etichetta: 'Chiavi di casa' },
+      { id: 'biglietti', di: 'comune', etichetta: 'Biglietti del treno', con: ['treno'] },
+      { id: 'carta-imbarco', di: 'comune', etichetta: "Carte d'imbarco", con: ['aereo'] },
+      {
+        id: 'liquidi',
+        di: 'comune',
+        etichetta: 'Bustina trasparente per i liquidi',
+        dettaglio: 'Flaconi da 100 ml al massimo',
+        con: ['aereo'],
+      },
+      { id: 'cuscino-viaggio', etichetta: 'Cuscino da viaggio', con: ['aereo'] },
+      {
+        id: 'documenti-auto',
+        di: 'comune',
+        etichetta: "Documenti dell'auto",
+        dettaglio: 'Libretto, assicurazione, contrassegno',
+        con: ['auto'],
+      },
     ],
   },
   {
@@ -104,8 +142,8 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'pantaloni-trekking', etichetta: 'Pantaloni lunghi da trekking', per: ['rifugio'] },
       { id: 'calze-trekking', etichetta: 'Calze da trekking', per: ['rifugio'], quantita: unoAlGiorno },
       { id: 'cambio-sera', etichetta: 'Cambio asciutto per la sera', per: ['rifugio'] },
-      { id: 'abiti-eleganti', etichetta: 'Vestito per le occasioni eleganti' },
-      { id: 'costume', etichetta: 'Costume da bagno', per: ['mare'], quantita: () => 2 },
+      { id: 'abiti-eleganti', etichetta: 'Vestito per le occasioni eleganti', con: ['elegante'] },
+      { id: 'costume', etichetta: 'Costume da bagno', con: ['bagno'], quantita: () => 2 },
       { id: 'pareo', di: 'ale', etichetta: 'Pareo o copricostume', per: ['mare'] },
       { id: 'cappello', etichetta: 'Cappello mare', per: ['mare'] },
       { id: 'ciabatte', etichetta: 'Ciabatte' },
@@ -113,9 +151,9 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'occhiali-vista', di: 'ale', etichetta: 'Occhiali da vista', dettaglio: 'Custodia e panno' },
       { id: 'occhiali-sole', etichetta: 'Occhiali da sole' },
       { id: 'scarpe-comode', etichetta: 'Scarpe comode o sportive' },
-      { id: 'scarpe-eleganti', etichetta: 'Scarpe eleganti' },
+      { id: 'scarpe-eleganti', etichetta: 'Scarpe eleganti', con: ['elegante'] },
       { id: 'sandali', etichetta: 'Sandali', per: ['mare'] },
-      { id: 'scarponi', etichetta: 'Scarponi da trekking', per: quota },
+      { id: 'scarponi', etichetta: 'Scarponi da trekking', con: ['escursioni'] },
       { id: 'ciaspole', etichetta: 'Ciaspole o ramponcini', per: quota, stagioni: ['inverno'] },
       { id: 'sacco-sporchi', di: 'comune', etichetta: 'Sacchetto per i panni sporchi' },
     ],
@@ -159,6 +197,18 @@ export const CATALOGO: readonly Categoria[] = [
       { id: 'caricatori', etichetta: 'Caricatori' },
       { id: 'power-bank', di: 'comune', etichetta: 'Power bank' },
       { id: 'cuffie', etichetta: 'Cuffie o auricolari' },
+      { id: 'adattatore', di: 'comune', etichetta: 'Adattatore per le prese', con: ['estero'] },
+      { id: 'caricatore-auto', di: 'comune', etichetta: "Caricatore da auto e cavo", con: ['auto'] },
+    ],
+  },
+  {
+    id: 'estero',
+    titolo: "Per l'estero",
+    con: ['estero'],
+    voci: [
+      { id: 'passaporto', etichetta: 'Passaporto', dettaglio: 'Controlla la scadenza, e il visto se serve' },
+      { id: 'tessera-team', etichetta: 'Tessera sanitaria europea', dettaglio: "O un'assicurazione di viaggio fuori dall'UE" },
+      { id: 'valuta', di: 'comune', etichetta: 'Valuta locale', dettaglio: 'Un po\' di contanti per i primi giorni' },
     ],
   },
   {
@@ -173,25 +223,52 @@ export const CATALOGO: readonly Categoria[] = [
   {
     id: 'spiaggia',
     titolo: 'Spiaggia o piscina',
-    per: ['mare'],
+    con: ['bagno'],
     voci: [
       { id: 'borsa-spiaggia', di: 'comune', etichetta: 'Borsa da spiaggia' },
       { id: 'telo', etichetta: 'Telo mare' },
       { id: 'infradito', etichetta: 'Infradito' },
-      { id: 'snorkeling', etichetta: 'Attrezzatura da snorkeling', dettaglio: 'Maschera, boccaglio, pinne' },
-      { id: 'borsa-frigo', di: 'comune', etichetta: 'Borsa frigo', dettaglio: 'Elementi di raffreddamento' },
-      { id: 'thermos', di: 'comune', etichetta: 'Thermos' },
+      { id: 'snorkeling', etichetta: 'Attrezzatura da snorkeling', dettaglio: 'Maschera, boccaglio, pinne', per: ['mare'] },
+      { id: 'borsa-frigo', di: 'comune', etichetta: 'Borsa frigo', dettaglio: 'Elementi di raffreddamento', per: ['mare'] },
+      { id: 'thermos', di: 'comune', etichetta: 'Thermos', per: ['mare'] },
     ],
   },
   {
     id: 'escursioni',
     titolo: 'Escursioni',
-    per: quota,
+    con: ['escursioni'],
     voci: [
       { id: 'zaino', etichetta: 'Zaino da escursione' },
       { id: 'borraccia', etichetta: 'Borraccia' },
       { id: 'bastoncini', etichetta: 'Bastoncini da trekking' },
       { id: 'coltellino', di: 'comune', etichetta: 'Coltellino svizzero' },
+    ],
+  },
+  {
+    id: 'neve',
+    titolo: 'Neve e sci',
+    con: ['sci'],
+    voci: [
+      { id: 'tuta-sci', etichetta: 'Giacca e pantaloni da sci' },
+      { id: 'maschera-sci', etichetta: 'Maschera da sci' },
+      { id: 'guanti-sci', etichetta: 'Guanti da sci' },
+      { id: 'sottocasco', etichetta: 'Sottocasco o fascia' },
+      { id: 'calze-sci', etichetta: 'Calze da sci', quantita: ogni(2) },
+      { id: 'burrocacao', etichetta: 'Burrocacao con protezione' },
+      { id: 'skipass', di: 'comune', etichetta: 'Skipass o prenotazioni' },
+    ],
+  },
+  {
+    id: 'cucina',
+    titolo: 'Cucina',
+    con: ['cucina'],
+    voci: [
+      { id: 'detersivo-piatti', di: 'comune', etichetta: 'Detersivo per i piatti' },
+      { id: 'spugna', di: 'comune', etichetta: 'Spugna e strofinaccio' },
+      { id: 'caffe', di: 'comune', etichetta: 'Caffè', dettaglio: 'E la moka, se non la trovate' },
+      { id: 'condimenti', di: 'comune', etichetta: 'Sale, olio e spezie' },
+      { id: 'sacchetti-spazzatura', di: 'comune', etichetta: 'Sacchetti per la spazzatura' },
+      { id: 'contenitori', di: 'comune', etichetta: 'Contenitori e pellicola', dettaglio: 'Per gli avanzi e i pranzi al sacco' },
     ],
   },
   {
@@ -223,10 +300,60 @@ export interface Viaggio {
   giorni: number
   tipi: readonly TipoViaggio[]
   stagione: Stagione
+  /** Le risposte accese del wizard, nell'ordine di OPZIONI. */
+  opzioni: readonly Opzione[]
 }
 
 /** La stagione non ha un predefinito fisso: è quella di oggi (viaggioDaRiga). */
-export const VIAGGIO_PREDEFINITO: Omit<Viaggio, 'stagione'> = { giorni: 7, tipi: [] }
+export const VIAGGIO_PREDEFINITO: Omit<Viaggio, 'stagione'> = { giorni: 7, tipi: [], opzioni: [] }
+
+/**
+ * Le domande che hanno senso solo in certi viaggi: lo sci in montagna o
+ * d'inverno. Una risposta rimasta accesa da un viaggio di prima non conta se
+ * la sua domanda ora non si fa.
+ */
+export function domandaVisibile(opzione: Opzione, viaggio: Omit<Viaggio, 'opzioni'>): boolean {
+  if (opzione === 'sci') return viaggio.stagione === 'inverno' || viaggio.tipi.some((t) => quota.includes(t))
+  return true
+}
+
+/** Le risposte che contano davvero: accese e con la domanda visibile. */
+export function opzioniAttive(viaggio: Viaggio): Opzione[] {
+  return OPZIONI.filter((o) => viaggio.opzioni.includes(o) && domandaVisibile(o, viaggio))
+}
+
+/**
+ * Le risposte che conviene accendere quando si sceglie un tipo di viaggio: al
+ * mare il bagno, in montagna e in rifugio le escursioni (e d'inverno in
+ * montagna lo sci), in campeggio si cucina.
+ */
+export function opzioniSuggerite(tipo: TipoViaggio, stagioneViaggio: Stagione): Opzione[] {
+  switch (tipo) {
+    case 'mare':
+      return ['bagno']
+    case 'montagna':
+      return stagioneViaggio === 'inverno' ? ['escursioni', 'sci'] : ['escursioni']
+    case 'rifugio':
+      return ['escursioni']
+    case 'campeggio':
+      return ['cucina']
+    case 'citta':
+      return []
+  }
+}
+
+/** Accende o spegne una risposta, tenendo l'ordine di OPZIONI. */
+export function conOpzione(opzioni: readonly Opzione[], opzione: Opzione, accesa: boolean): Opzione[] {
+  return OPZIONI.filter((o) => (o === opzione ? accesa : opzioni.includes(o)))
+}
+
+/** Accende o spegne un tipo; accendendolo accende anche le risposte suggerite. */
+export function conTipo(viaggio: Viaggio, tipo: TipoViaggio, acceso: boolean): Viaggio {
+  const tipi = TIPI_VIAGGIO.filter((t) => (t === tipo ? acceso : viaggio.tipi.includes(t)))
+  if (!acceso) return { ...viaggio, tipi }
+  const suggerite = opzioniSuggerite(tipo, viaggio.stagione)
+  return { ...viaggio, tipi, opzioni: OPZIONI.filter((o) => viaggio.opzioni.includes(o) || suggerite.includes(o)) }
+}
 
 export interface VoceDaPrendere {
   id: string
@@ -235,6 +362,8 @@ export interface VoceDaPrendere {
   di: Di
   /** I tipi scelti che l'hanno fatta comparire; vuoto se serve sempre. */
   tipi: TipoViaggio[]
+  /** Le risposte del wizard che l'hanno fatta comparire. */
+  opzioni: Opzione[]
   /** Solo per le voci che dipendono dai giorni. */
   quantita?: number
 }
@@ -242,17 +371,26 @@ export interface VoceDaPrendere {
 export interface CategoriaDaPrendere {
   id: string
   titolo: string
-  /** Come `VoceDaPrendere.tipi`, per tutta la categoria. */
+  /** Come `VoceDaPrendere.tipi` e `.opzioni`, per tutta la categoria. */
   tipi: TipoViaggio[]
+  opzioni: Opzione[]
   voci: VoceDaPrendere[]
 }
 
-/** Servono sia uno dei tipi (se ne chiede) sia la stagione (se ne chiede). */
-function serve(regola: { per?: readonly TipoViaggio[]; stagioni?: readonly Stagione[] }, viaggio: Viaggio) {
+type Regola = { per?: readonly TipoViaggio[]; stagioni?: readonly Stagione[]; con?: readonly Opzione[] }
+
+/** Servono uno dei tipi (se ne chiede), la stagione (se ne chiede) e una delle risposte (se ne chiede). */
+function serve(regola: Regola, viaggio: Viaggio, opzioni: readonly Opzione[]) {
   return (
     (!regola.per || regola.per.some((t) => viaggio.tipi.includes(t))) &&
-    (!regola.stagioni || regola.stagioni.includes(viaggio.stagione))
+    (!regola.stagioni || regola.stagioni.includes(viaggio.stagione)) &&
+    (!regola.con || regola.con.some((o) => opzioni.includes(o)))
   )
+}
+
+/** Le risposte accese che fanno comparire la voce (o la categoria), nell'ordine di OPZIONI. */
+function perQuali(regola: Regola, opzioni: readonly Opzione[]): Opzione[] {
+  return regola.con ? OPZIONI.filter((o) => opzioni.includes(o) && regola.con?.includes(o)) : []
 }
 
 /** I tipi del viaggio che fanno comparire la voce (o la categoria), nell'ordine dei tipi. */
@@ -262,19 +400,22 @@ function perche(regola: { per?: readonly TipoViaggio[] }, tipi: readonly TipoVia
 
 /** Le categorie e le voci che servono per il viaggio, con le quantità; le categorie vuote spariscono. */
 export function listaPerViaggio(viaggio: Viaggio, catalogo: readonly Categoria[] = CATALOGO): CategoriaDaPrendere[] {
+  const opzioni = opzioniAttive(viaggio)
   return catalogo
-    .filter((c) => serve(c, viaggio))
+    .filter((c) => serve(c, viaggio, opzioni))
     .map((c) => ({
       id: c.id,
       titolo: c.titolo,
       tipi: perche(c, viaggio.tipi),
+      opzioni: perQuali(c, opzioni),
       voci: c.voci
-        .filter((v) => serve(v, viaggio))
+        .filter((v) => serve(v, viaggio, opzioni))
         .map((v) => ({
           id: v.id,
           etichetta: v.etichetta,
           di: v.di ?? 'entrambi',
           tipi: perche(v, viaggio.tipi),
+          opzioni: perQuali(v, opzioni),
           ...(v.dettaglio && { dettaglio: v.dettaglio }),
           ...(v.quantita && { quantita: v.quantita(viaggio.giorni) }),
         })),
@@ -322,17 +463,18 @@ export function stagioneValida(valore: string | null | undefined, oggi: Date = n
 }
 
 /**
- * Il viaggio letto dal database; tipi sconosciuti o ripetuti si scartano, i
- * giorni si riportano tra 1 e 30, la stagione non scelta è quella di oggi.
+ * Il viaggio letto dal database; tipi e risposte sconosciuti o ripetuti si
+ * scartano, i giorni si riportano tra 1 e 30, la stagione non scelta è quella di oggi.
  */
 export function viaggioDaRiga(
-  riga: { giorni: number; tipi: readonly string[]; stagione?: string | null },
+  riga: { giorni: number; tipi: readonly string[]; stagione?: string | null; opzioni?: readonly string[] | null },
   oggi: Date = new Date(),
 ): Viaggio {
   return {
     giorni: giorniValidi(riga.giorni),
     tipi: TIPI_VIAGGIO.filter((t) => riga.tipi.includes(t)),
     stagione: stagioneValida(riga.stagione, oggi),
+    opzioni: OPZIONI.filter((o) => riga.opzioni?.includes(o)),
   }
 }
 
@@ -397,5 +539,11 @@ export function numeroExtra(id: string): number | null {
 /** La card delle voci aggiunte, pronta per la lista; c'è anche da vuota, per aggiungerne. */
 export function extraDaPrendere(extra: readonly VoceExtra[]): CategoriaDaPrendere {
   const { id, titolo, voci } = categoriaExtra(extra)
-  return { id, titolo, tipi: [], voci: voci.map((v) => ({ id: v.id, etichetta: v.etichetta, di: v.di ?? 'entrambi', tipi: [] })) }
+  return {
+    id,
+    titolo,
+    tipi: [],
+    opzioni: [],
+    voci: voci.map((v) => ({ id: v.id, etichetta: v.etichetta, di: v.di ?? 'entrambi', tipi: [], opzioni: [] })),
+  }
 }

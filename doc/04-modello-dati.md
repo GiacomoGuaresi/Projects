@@ -140,7 +140,7 @@ Le occorrenze saltate (app non aperta per giorni) non si recuperano: si crea una
 
 ## `projects.valigia`, `projects.valigia_spunte` e `projects.valigia_extra`
 
-La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Le voci aggiunte a mano per un viaggio stanno in `valigia_extra`. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql` e `011_valigia_extra.sql`.
+La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Le voci aggiunte a mano per un viaggio stanno in `valigia_extra`. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql`, `011_valigia_extra.sql` e `014_valigia_opzioni.sql`.
 
 `valigia`: **una riga sola** (creata dallo script), si legge e si modifica soltanto.
 
@@ -150,6 +150,7 @@ La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voc
 | giorni | smallint | 1–30, default 7 | |
 | tipi | text[] | NOT NULL, default `{}` | `mare`, `montagna`, `rifugio`, `citta`, `campeggio`; l'app ignora quelli che non conosce |
 | stagione | text | `primavera`, `estate`, `autunno`, `inverno` o NULL | NULL finché nessuno la sceglie: l'app usa la stagione di oggi |
+| opzioni | text[] | NOT NULL, default `{}` | le risposte accese del wizard: `bagno`, `escursioni`, `estero`, `auto`, `aereo`, `treno`, `cucina`, `elegante`, `sci`; l'app ignora quelle che non conosce. "Nuova valigia" le lascia |
 | in_lista | boolean | NOT NULL, default `false` | passo del wizard: `false` scelta del viaggio, `true` lista |
 | modificata_il | timestamptz | trigger | |
 
