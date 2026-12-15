@@ -9,7 +9,8 @@ import type { Faccenda, Giorno } from '../dominio/tipi'
 import { AggiuntaRapida } from './AggiuntaRapida'
 import { Conferma } from './Conferma'
 import { Arbusto } from './foresta/Albero'
-import { aChi, PersonaDellaFaccenda } from './Persona'
+import { useMenuDiChi } from './MenuDiChi'
+import { aChi, BadgePersona, infoPersone } from './Persona'
 import type { useFaccende } from './useFaccende'
 
 type Faccende = ReturnType<typeof useFaccende>
@@ -39,7 +40,10 @@ export function CardFaccende({
   const conto = stato.fase === 'pronto' ? contoDiOggi(stato.faccende) : { fatte: 0, totale: 0 }
   const visibili = soloDaFare ? tutte.filter((f) => !f.completa) : tutte
   const [arbusti, setArbusti] = useState<ArbustoNuovo[]>([])
-  const [daRifare, setDaRifare] = useState<{ faccenda: Faccenda; punto: Punto } | null>(null)
+  const [daRifare, setDaRifare] = useState<{
+    faccenda: Faccenda
+    punto: Punto
+  } | null>(null)
   const giorno = oggi()
 
   /** La Foresta (doc/08): ogni faccenda fatta è un arbusto, e lo si vede spuntare. */
@@ -111,8 +115,8 @@ export function CardFaccende({
           }}
         >
           <p>
-            <strong>{daRifare.faccenda.titolo}</strong> conta come fatta oggi, e i giorni per la prossima volta ripartono
-            da oggi.
+            <strong>{daRifare.faccenda.titolo}</strong> conta come fatta oggi, e i giorni per la prossima volta
+            ripartono da oggi.
           </p>
         </Conferma>
       )}
@@ -169,7 +173,7 @@ interface RigaFaccendaProps {
   oggi: Giorno
   /** `punto` è il centro del pulsante, per far spuntare l'arbusto lì. */
   onSegna: (completa: boolean, punto: Punto) => void
-  onAssegna: (di: Persona) => void
+  onAssegna: (di: Persona | null) => void
   onRinomina: (titolo: string) => void
   onElimina: () => void
 }
@@ -179,7 +183,8 @@ interface RigaFaccendaProps {
  * campo (Invio o clic fuori salvano, Esc annulla) con accanto il cestino, che
  * elimina subito. Le ricorrenti hanno accanto al titolo l'icona del tipo e, da
  * fatte, il giorno in cui tornano (e a chi tocca, se sono a turno). Prima del
- * titolo la chip di chi la fa, se è di qualcuno.
+ * titolo la chip di chi la fa, se è di qualcuno; tenendo premuto il titolo di
+ * una da fare si sceglie di chi è (Jack, Ale o tutti).
  */
 function RigaFaccenda({ faccenda: f, oggi, onSegna, onAssegna, onRinomina, onElimina }: RigaFaccendaProps) {
   const [bozza, setBozza] = useState<string | null>(null)
@@ -190,6 +195,13 @@ function RigaFaccenda({ faccenda: f, oggi, onSegna, onAssegna, onRinomina, onEli
   const turno = prossimoTurno(f)
   const torna = [quandoTorna(f, oggi), turno && `tocca ${aChi(turno)}`].filter(Boolean).join(' · ')
   const daRifare = f.completa && programmata(f)
+  // Tenendo premuto il titolo di una da fare: "Di chi è?" (a turno solo Jack o Ale).
+  const diChi = useMenuDiChi({
+    di: f.di,
+    soloPersone: f.ricorrenza?.di === 'turno',
+    disattiva: f.completa,
+    onScegli: onAssegna,
+  })
 
   const apri = () => {
     aperto.current = true
@@ -218,38 +230,47 @@ function RigaFaccenda({ faccenda: f, oggi, onSegna, onAssegna, onRinomina, onEli
         }`}
         onClick={(e) => {
           const b = e.currentTarget.getBoundingClientRect()
-          onSegna(!f.completa, { x: b.left + b.width / 2, y: b.top + b.height / 2 })
+          onSegna(!f.completa, {
+            x: b.left + b.width / 2,
+            y: b.top + b.height / 2,
+          })
         }}
       >
         <Icona className="size-4" aria-hidden="true" />
       </button>
 
-      {f.di && <PersonaDellaFaccenda persona={f.di} fatta={f.completa} onCambia={onAssegna} />}
-
       {bozza === null ? (
         <button
+          ref={diChi.ref}
           type="button"
-          title="Modifica"
-          className={`min-w-0 flex-1 self-stretch rounded-lg px-1 text-left break-words hover:bg-postit-scuro active:bg-postit-bordo ${
+          title={f.completa ? 'Modifica' : 'Modifica (tieni premuto per dire di chi è)'}
+          aria-haspopup={f.completa ? undefined : 'menu'}
+          className={`flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg px-1 text-left break-words select-none [-webkit-touch-callout:none] hover:bg-postit-scuro active:bg-postit-bordo ${
             f.completa ? 'text-testo-tenue' : ''
           }`}
-          onClick={apri}
+          {...diChi.gestori}
+          onClick={() => {
+            if (diChi.clicDaIgnorare()) return
+            apri()
+          }}
         >
-          {/* La barra solo sul titolo: il "torna …" sotto resta leggibile. */}
-          <span className={f.completa ? 'line-through' : ''}>{f.titolo}</span>
-          {ricorrente(f) &&
-            (programmata(f) ? (
-              <Hourglass
-                className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue"
-                aria-label="programmata"
-              />
-            ) : (
-              <CalendarSync
-                className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue"
-                aria-label="periodica"
-              />
-            ))}
-          {torna && <span className="block text-sm">{torna}</span>}
+          {f.di && (
+            <>
+              <BadgePersona persona={f.di} tenue={f.completa} />
+              <span className="sr-only">di {infoPersone[f.di].nome}:</span>
+            </>
+          )}
+          <span className="min-w-0 flex-1">
+            {/* La barra solo sul titolo: il "torna …" sotto resta leggibile. */}
+            <span className={f.completa ? 'line-through' : ''}>{f.titolo}</span>
+            {ricorrente(f) &&
+              (programmata(f) ? (
+                <Hourglass className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue" aria-label="programmata" />
+              ) : (
+                <CalendarSync className="ml-1.5 inline size-3.5 align-[-2px] text-testo-tenue" aria-label="periodica" />
+              ))}
+            {torna && <span className="block text-sm">{torna}</span>}
+          </span>
         </button>
       ) : (
         <input
@@ -290,6 +311,7 @@ function RigaFaccenda({ faccenda: f, oggi, onSegna, onAssegna, onRinomina, onEli
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </button>
+      {diChi.menu}
     </li>
   )
 }

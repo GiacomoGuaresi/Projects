@@ -27,7 +27,7 @@ import { Modale } from './Modale'
 import { aChi, infoPersone, PallinoPersona } from './Persona'
 
 interface Props {
-  /** Se manca, è una ricorrenza nuova: il modale diventa un wizard. */
+  /** Se manca, è una ricorrenza nuova; altrimenti lo stesso wizard parte dalle sue scelte. */
   ricorrenza?: Ricorrenza
   onSalva: (dati: DatiRicorrenza) => Promise<void>
   onElimina?: () => void
@@ -79,7 +79,12 @@ const DI_CHI: { di: DiChi; etichetta: string; aiuto: string }[] = [
 
 /** L'icona di una scelta di "di chi". */
 function IconaDiChi({ di }: { di: DiChi }) {
-  if (di === 'jack' || di === 'ale') return <span className="grid size-5 shrink-0 place-items-center"><PallinoPersona persona={di} /></span>
+  if (di === 'jack' || di === 'ale')
+    return (
+      <span className="grid size-5 shrink-0 place-items-center">
+        <PallinoPersona persona={di} />
+      </span>
+    )
   const Icona = di === 'turno' ? ArrowLeftRight : Users
   return <Icona className="size-5 shrink-0 text-salvia-scura" aria-hidden="true" />
 }
@@ -128,12 +133,14 @@ function conPrimaVicina(s: Scelte, giorno: string): Scelte {
  * Il modale di una faccenda ricorrente (doc/08-interfaccia.md, "Faccende
  * ricorrenti").
  *
- * Nuova: un wizard a passi, una domanda per volta — cosa, di chi, che tipo,
+ * Sempre un wizard a passi, una domanda per volta — cosa, di chi, che tipo,
  * ogni quanto, quando, riepilogo. Il tipo e le frequenze comuni passano avanti da
  * soli al tocco; "quando" si salta se non c'è niente da scegliere (ogni giorno).
  * Le periodiche scelgono giorni del calendario; le programmate solo ogni quanti
  * giorni o settimane, contati dall'ultima volta (si salvano in giorni).
- * In modifica: le stesse sezioni tutte insieme, più la pausa e l'eliminazione.
+ * In modifica è lo stesso wizard, che parte dalle scelte della ricorrenza: i
+ * passi si toccano nella barra per saltare a quello da cambiare, e l'ultimo ha
+ * anche la pausa e l'eliminazione.
  */
 export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: Props) {
   const [giorno] = useState(oggi)
@@ -161,9 +168,16 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
   const [eliminando, setEliminando] = useState(false)
   const id = useId()
 
-  const wizard = ricorrenza === undefined
+  const nuova = ricorrenza === undefined
   const serveQuando = scelte.unita !== 'giorno' || scelte.ogni > 1
-  const passi: Passo[] = ['cosa', 'chi', 'tipo', 'frequenza', ...(serveQuando ? (['quando'] as const) : []), 'riepilogo']
+  const passi: Passo[] = [
+    'cosa',
+    'chi',
+    'tipo',
+    'frequenza',
+    ...(serveQuando ? (['quando'] as const) : []),
+    'riepilogo',
+  ]
   const attuale = passi[Math.min(passo, passi.length - 1)]
 
   const quanti = Number.parseInt(quantiTesto, 10)
@@ -176,7 +190,13 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     : scelte.ogni >= 1 && scelte.ogni <= 365 && String(scelte.ogni) === ogniTesto.trim()
   const valido = titolo.trim() !== '' && ogniValido
   const passoValido =
-    attuale === 'cosa' ? titolo.trim() !== '' : attuale === 'tipo' || attuale === 'chi' ? true : attuale === 'frequenza' ? ogniValido : valido
+    attuale === 'cosa'
+      ? titolo.trim() !== ''
+      : attuale === 'tipo' || attuale === 'chi'
+        ? true
+        : attuale === 'frequenza'
+          ? ogniValido
+          : valido
 
   const regola = regolaDa(scelte, giorno)
   const dati: DatiRicorrenza = { titolo, ...regola, attiva, dal_completamento: programmata, di, turno }
@@ -190,7 +210,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     setPersonalizzata(false)
     setOgniTesto(String(r.ogni))
     cambia({ ogni: r.ogni, unita: r.unita })
-    if (wizard) setPasso((p) => p + 1)
+    setPasso((p) => p + 1)
   }
 
   const cambiaOgni = (testo: string) => {
@@ -211,7 +231,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     setPersonalizzata(false)
     const { quanti: q, unita } = intervalloProgrammata(r.giorni)
     cambiaQuanti(String(q), unita)
-    if (wizard) setPasso((p) => p + 1)
+    setPasso((p) => p + 1)
   }
 
   /**
@@ -234,11 +254,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
       const dello = ricorrenza && ricorrenza.dal_completamento === nuovo ? ricorrenza : null
       let prossime: Scelte
       if (nuovo) {
-        const giorni = dello
-          ? dello.ogni
-          : ricorrenza
-            ? Math.min(365, scelte.ogni * GIORNI_PER_UNITA[scelte.unita])
-            : 3
+        const giorni = dello ? dello.ogni : ricorrenza ? Math.min(365, scelte.ogni * GIORNI_PER_UNITA[scelte.unita]) : 3
         const { quanti: q, unita } = intervalloProgrammata(giorni)
         setQuantiTesto(String(q))
         setUnitaProgrammata(unita)
@@ -252,18 +268,18 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
       }
       setScelte(prossime)
     }
-    if (wizard) setPasso((p) => p + 1)
+    setPasso((p) => p + 1)
   }
 
   /** Una persona o tutti passano avanti; "a turno" chiede prima chi comincia. */
   const scegliDi = (nuovo: DiChi) => {
     setDi(nuovo)
-    if (wizard && nuovo !== 'turno') setPasso((p) => p + 1)
+    if (nuovo !== 'turno') setPasso((p) => p + 1)
   }
 
   const scegliTurno = (persona: Persona) => {
     setTurno(persona)
-    if (wizard) setPasso((p) => p + 1)
+    setPasso((p) => p + 1)
   }
 
   const salva = async () => {
@@ -282,7 +298,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
   const invia = (evento: FormEvent) => {
     evento.preventDefault()
     if (!passoValido) return
-    if (wizard && attuale !== 'riepilogo') setPasso((p) => p + 1)
+    if (attuale !== 'riepilogo') setPasso((p) => p + 1)
     else void salva()
   }
 
@@ -292,8 +308,8 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     <input
       id={`${id}-titolo`}
       className={campo}
-      autoFocus={wizard}
-      enterKeyHint={wizard ? 'next' : 'done'}
+      autoFocus
+      enterKeyHint="next"
       placeholder="Es. Pulire il bagno"
       value={titolo}
       onChange={(e) => setTitolo(e.target.value)}
@@ -302,8 +318,8 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
 
   const chiComincia = di === 'turno' && (
     <div className="flex flex-col gap-1.5 rounded-[11px] bg-fondo p-3">
-      <span className="text-sm font-semibold">{wizard ? 'Chi comincia?' : 'Adesso tocca a'}</span>
-      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={wizard ? 'Chi comincia' : 'Tocca a'}>
+      <span className="text-sm font-semibold">{nuova ? 'Chi comincia?' : 'Adesso tocca a'}</span>
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={nuova ? 'Chi comincia' : 'Tocca a'}>
         {PERSONE.map((p) => (
           <button
             key={p}
@@ -321,8 +337,8 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     </div>
   )
 
-  // Nel wizard: righe grandi, e la scelta passa avanti. In modifica: chip.
-  const sezioneChi = wizard ? (
+  // Righe grandi: la scelta passa avanti.
+  const sezioneChi = (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-1.5" role="radiogroup" aria-label="Di chi">
         {DI_CHI.map((c) => (
@@ -346,25 +362,6 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
           </li>
         ))}
       </ul>
-      {chiComincia}
-    </div>
-  ) : (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Di chi">
-        {DI_CHI.map((c) => (
-          <button
-            key={c.etichetta}
-            type="button"
-            role="radio"
-            aria-checked={di === c.di}
-            className={`inline-flex items-center gap-1.5 ${scelta(di === c.di)}`}
-            onClick={() => scegliDi(c.di)}
-          >
-            {c.etichetta}
-          </button>
-        ))}
-      </div>
-      <p className="text-sm text-testo-tenue">{DI_CHI.find((c) => c.di === di)?.aiuto}</p>
       {chiComincia}
     </div>
   )
@@ -420,8 +417,8 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     </div>
   )
 
-  // Nel wizard: righe grandi, e la scelta passa avanti. In modifica: chip.
-  const sezioneTipo = wizard ? (
+  // Righe grandi: la scelta passa avanti.
+  const sezioneTipo = (
     <ul className="flex flex-col gap-1.5" role="radiogroup" aria-label="Che tipo">
       {TIPI.map((t) => (
         <li key={t.etichetta}>
@@ -444,25 +441,6 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
         </li>
       ))}
     </ul>
-  ) : (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Che tipo">
-        {TIPI.map((t) => (
-          <button
-            key={t.etichetta}
-            type="button"
-            role="radio"
-            aria-checked={programmata === t.programmata}
-            className={`inline-flex items-center gap-1.5 ${scelta(programmata === t.programmata)}`}
-            onClick={() => scegliTipo(t.programmata)}
-          >
-            <t.Icona className="size-4" aria-hidden="true" />
-            {t.etichetta}
-          </button>
-        ))}
-      </div>
-      <p className="text-sm text-testo-tenue">{TIPI.find((t) => t.programmata === programmata)?.aiuto}</p>
-    </div>
   )
 
   const massimo = MASSIMO_PROGRAMMATA[unitaProgrammata]
@@ -518,7 +496,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     </div>
   )
 
-  const frequenzaProgrammata = wizard ? (
+  const frequenzaProgrammata = (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-1.5" role="radiogroup" aria-label="Ogni quanto">
         {RAPIDE_PROGRAMMATE.map((r) => {
@@ -562,34 +540,9 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
       </ul>
       {personalizzata && controlliProgrammata}
     </div>
-  ) : (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5">
-        {RAPIDE_PROGRAMMATE.map((r) => (
-          <button
-            key={r.etichetta}
-            type="button"
-            aria-pressed={!personalizzata && rapidaProgrammataDi(scelte) === r}
-            className={scelta(!personalizzata && rapidaProgrammataDi(scelte) === r)}
-            onClick={() => scegliRapidaProgrammata(r)}
-          >
-            {r.etichetta}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={personalizzata}
-          className={scelta(personalizzata)}
-          onClick={() => setPersonalizzata(true)}
-        >
-          Personalizzata
-        </button>
-      </div>
-      {personalizzata && controlliProgrammata}
-    </div>
   )
 
-  const frequenzaPeriodica = wizard ? (
+  const frequenzaPeriodica = (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-1.5" role="radiogroup" aria-label="Ogni quanto">
         {RAPIDE.map((r) => {
@@ -631,31 +584,6 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
           </button>
         </li>
       </ul>
-      {personalizzata && controlliPersonalizzata}
-    </div>
-  ) : (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5">
-        {RAPIDE.map((r) => (
-          <button
-            key={r.etichetta}
-            type="button"
-            aria-pressed={!personalizzata && rapidaDi(scelte) === r}
-            className={scelta(!personalizzata && rapidaDi(scelte) === r)}
-            onClick={() => scegliRapida(r)}
-          >
-            {r.etichetta}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={personalizzata}
-          className={scelta(personalizzata)}
-          onClick={() => setPersonalizzata(true)}
-        >
-          Personalizzata
-        </button>
-      </div>
       {personalizzata && controlliPersonalizzata}
     </div>
   )
@@ -784,8 +712,12 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
   const primaVolta = scelte.ogni > 1 && (
     <div className="flex flex-col gap-1.5">
       {/* Per le programmate la data è tutta la domanda: il titolo c'è già sopra. */}
-      {!programmata && <span className="text-sm font-semibold">La prima volta</span>}
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="La prima volta">
+      {!programmata && <span className="text-sm font-semibold">{nuova ? 'La prima volta' : 'La prossima volta'}</span>}
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="radiogroup"
+        aria-label={nuova ? 'La prima volta' : 'La prossima volta'}
+      >
         {prime.map(({ data, k }) => (
           <button
             key={k}
@@ -813,13 +745,13 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
 
   const riepilogo = (
     <div className="flex flex-col gap-1 rounded-[11px] bg-fondo px-3 py-2.5" aria-live="polite">
-      {wizard && <p className="text-lg font-semibold break-words">{titolo.trim()}</p>}
+      <p className="text-lg font-semibold break-words">{titolo.trim()}</p>
       <p className="font-semibold">{descrivi({ ...regola, dal_completamento: programmata })}</p>
-      <p className="text-sm">{descriviDiChi(di, turno, wizard)}</p>
+      <p className="text-sm">{descriviDiChi(di, turno, nuova)}</p>
       <p className="text-sm text-testo-tenue">
         {attiva && programmata ? (
           <>
-            {wizard ? 'La prima volta' : 'La prossima'}: <strong>{formattaGiorno(prossime[0], giorno)}</strong>, poi{' '}
+            {nuova ? 'La prima volta' : 'La prossima'}: <strong>{formattaGiorno(prossime[0], giorno)}</strong>, poi{' '}
             {intervalloProgrammata(scelte.ogni).unita === 'settimane'
               ? `${scelte.ogni / 7 === 1 ? 'una settimana' : `${scelte.ogni / 7} settimane`}`
               : `${scelte.ogni === 1 ? 'un giorno' : `${scelte.ogni} giorni`}`}{' '}
@@ -827,7 +759,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
           </>
         ) : attiva ? (
           <>
-            {wizard ? 'La prima volta' : 'La prossima'}: <strong>{formattaGiorno(prossime[0], giorno)}</strong>, poi{' '}
+            {nuova ? 'La prima volta' : 'La prossima'}: <strong>{formattaGiorno(prossime[0], giorno)}</strong>, poi{' '}
             {prossime
               .slice(1)
               .map((g) => formattaGiorno(g, giorno))
@@ -854,7 +786,9 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     },
     quando: {
       titolo: programmata
-        ? 'Quando la prima volta?'
+        ? nuova
+          ? 'Quando la prima volta?'
+          : 'Quando la prossima volta?'
         : scelte.unita === 'settimana'
           ? 'In quali giorni?'
           : scelte.unita === 'mese'
@@ -867,7 +801,34 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
     riepilogo: {
       titolo: 'Tutto giusto?',
       aiuto: 'Arrivato il giorno, la faccenda compare da sola nell’elenco.',
-      contenuto: riepilogo,
+      contenuto: nuova ? (
+        riepilogo
+      ) : (
+        <div className="flex flex-col gap-3">
+          {riepilogo}
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 accent-salvia"
+              checked={!attiva}
+              onChange={(e) => setAttiva(!e.target.checked)}
+            />
+            <span>
+              In pausa <span className="text-sm text-testo-tenue">(non aggiunge faccende finché non la riattivi)</span>
+            </span>
+          </label>
+          {onElimina && (
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-1.5 self-start rounded-[11px] px-2 font-semibold text-pericolo hover:bg-fondo"
+              onClick={() => setEliminando(true)}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Elimina la ricorrenza
+            </button>
+          )}
+        </div>
+      ),
     },
   }
 
@@ -875,7 +836,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
   const primario =
     'min-h-11 rounded-[11px] bg-salvia px-4 font-semibold text-panna hover:bg-salvia-scura disabled:opacity-50'
 
-  const piede = wizard ? (
+  const piede = (
     <>
       <button
         type="button"
@@ -885,26 +846,7 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
         {passo === 0 ? 'Annulla' : 'Indietro'}
       </button>
       <button type="submit" form={id} disabled={!passoValido || inCorso} className={primario}>
-        {attuale === 'riepilogo' ? (inCorso ? 'Creo…' : 'Crea') : 'Avanti'}
-      </button>
-    </>
-  ) : (
-    <>
-      {onElimina && (
-        <button
-          type="button"
-          className="mr-auto flex min-h-11 items-center gap-1.5 rounded-[11px] px-3 font-semibold text-pericolo hover:bg-fondo"
-          onClick={() => setEliminando(true)}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-          Elimina
-        </button>
-      )}
-      <button type="button" className={secondario} onClick={onChiudi}>
-        Annulla
-      </button>
-      <button type="submit" form={id} disabled={!valido || inCorso} className={primario}>
-        {inCorso ? 'Salvo…' : 'Salva'}
+        {attuale !== 'riepilogo' ? 'Avanti' : nuova ? (inCorso ? 'Creo…' : 'Crea') : inCorso ? 'Salvo…' : 'Salva'}
       </button>
     </>
   )
@@ -914,59 +856,52 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
   return (
     <>
       <Modale
-        titolo={wizard ? 'Nuova faccenda ricorrente' : 'Faccenda ricorrente'}
+        titolo={nuova ? 'Nuova faccenda ricorrente' : 'Modifica ricorrente'}
         onChiudi={onChiudi}
         schermoInteroMobile
         piede={piede}
       >
         <form id={id} className="flex flex-col gap-5" onSubmit={invia}>
-          {wizard ? (
-            <>
-              <div className="flex flex-col gap-2">
-                <div className="flex gap-1" aria-hidden="true">
-                  {passi.map((p, i) => (
-                    <span key={p} className={`h-1 flex-1 rounded-full ${i <= indice ? 'bg-salvia' : 'bg-bordo'}`} />
-                  ))}
-                </div>
-                <p className="text-xs text-testo-tenue">
-                  Passo {indice + 1} di {passi.length}
-                </p>
-              </div>
-              <div key={attuale} className="animate-entra flex flex-col gap-3">
-                <h3 className="text-lg font-semibold">
-                  {attuale === 'cosa' ? (
-                    <label htmlFor={`${id}-titolo`}>{domande.cosa.titolo}</label>
-                  ) : (
-                    domande[attuale].titolo
-                  )}
-                </h3>
-                {domande[attuale].aiuto && <p className="-mt-2 text-sm text-testo-tenue">{domande[attuale].aiuto}</p>}
-                {domande[attuale].contenuto}
-              </div>
-            </>
-          ) : (
-            <>
-              <Sezione titolo={<label htmlFor={`${id}-titolo`}>Titolo</label>}>{sezioneCosa}</Sezione>
-              <Sezione titolo="Di chi">{sezioneChi}</Sezione>
-              <Sezione titolo="Tipo">{sezioneTipo}</Sezione>
-              <Sezione titolo={programmata ? 'Ogni quanto, dall’ultima volta' : 'Ogni quanto'}>{sezioneFrequenza}</Sezione>
-              {serveQuando && (
-                <Sezione titolo={programmata ? 'La prossima volta' : domande.quando.titolo}>{sezioneQuando}</Sezione>
+          <div className="flex flex-col gap-2">
+            {/* In modifica i passi si toccano per andare dritti a quello da cambiare. */}
+            <div className="flex gap-1">
+              {passi.map((p, i) =>
+                nuova ? (
+                  <span
+                    key={p}
+                    className={`h-1 flex-1 rounded-full ${i <= indice ? 'bg-salvia' : 'bg-bordo'}`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-label={`Passo ${i + 1}: ${domande[p].titolo}`}
+                    aria-current={i === indice ? 'step' : undefined}
+                    className="flex-1 touch-manipulation py-2"
+                    onClick={() => setPasso(i)}
+                  >
+                    <span className={`block h-1 rounded-full ${i <= indice ? 'bg-salvia' : 'bg-bordo'}`} />
+                  </button>
+                ),
               )}
-              <label className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="size-5 accent-salvia"
-                  checked={!attiva}
-                  onChange={(e) => setAttiva(!e.target.checked)}
-                />
-                <span>
-                  In pausa <span className="text-sm text-testo-tenue">(non aggiunge faccende finché non la riattivi)</span>
-                </span>
-              </label>
-              {valido && riepilogo}
-            </>
-          )}
+            </div>
+            <p className="text-xs text-testo-tenue">
+              Passo {indice + 1} di {passi.length}
+              {!nuova && ' · tocca la barra per saltare a un passo'}
+            </p>
+          </div>
+          <div key={attuale} className="animate-entra flex flex-col gap-3">
+            <h3 className="text-lg font-semibold">
+              {attuale === 'cosa' ? (
+                <label htmlFor={`${id}-titolo`}>{domande.cosa.titolo}</label>
+              ) : (
+                domande[attuale].titolo
+              )}
+            </h3>
+            {domande[attuale].aiuto && <p className="-mt-2 text-sm text-testo-tenue">{domande[attuale].aiuto}</p>}
+            {domande[attuale].contenuto}
+          </div>
 
           {errore && (
             <p className="text-pericolo" role="alert">
@@ -992,14 +927,5 @@ export function ModaleRicorrenza({ ricorrenza, onSalva, onElimina, onChiudi }: P
         </Conferma>
       )}
     </>
-  )
-}
-
-function Sezione({ titolo, children }: { titolo: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs text-testo-tenue">{titolo}</span>
-      {children}
-    </div>
   )
 }
