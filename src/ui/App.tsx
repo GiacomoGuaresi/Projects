@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { ListChecks, Menu, Plus, Trees } from 'lucide-react'
+import { avanzamento, chiGuadagna, euro, inFila, VALORI } from '../dominio/premi'
 import { cambioProgetto, progettiInUso } from '../dominio/progetto'
 import { titoloSenzaTag } from '../dominio/tag'
-import type { Attivita, Modifica } from '../dominio/tipi'
+import type { Attivita, Faccenda, Modifica, NuovaAttivita } from '../dominio/tipi'
 import { Avviso } from './Avviso'
+import { ChiSono } from './ChiSono'
 import { Conferma } from './Conferma'
 import { Dashboard } from './Dashboard'
 import { Installa } from './Installa'
@@ -18,10 +20,14 @@ import { ModaleDiario } from './ModaleDiario'
 import { ModaleNuova } from './ModaleNuova'
 import { PaginaCestino } from './PaginaCestino'
 import { PaginaFaccende } from './PaginaFaccende'
+import { PaginaPremi } from './PaginaPremi'
+import { Coriandoli } from './premi/Coriandoli'
 import { Pallino } from './Pallino'
+import { useChiSono } from './preferenze'
 import { indirizzi, opzioniSfondo, useRotta } from './rotta'
 import { useAttivita, type StatoElenco } from './useAttivita'
 import { useFaccende } from './useFaccende'
+import { usePremi } from './usePremi'
 
 /**
  * Il guscio dell'app, come Grocery (doc/08-interfaccia.md): intestazione salvia
@@ -37,7 +43,10 @@ export function App() {
   const [nuovaAperta, setNuovaAperta] = useState(false)
   const [daCompletare, setDaCompletare] = useState<{ attivita: Attivita; modifica: Modifica } | null>(null)
   /** L'attività appena completata: il suo albero cresce sopra la pagina. */
-  const [piantata, setPiantata] = useState<Attivita | null>(null)
+  const [piantata, setPiantata] = useState<{ attivita: Attivita; guadagno: string | null } | null>(null)
+  const [io, setIo] = useChiSono()
+  /** La domanda "Chi usa questo dispositivo?": da sola finché non si risponde, poi dal menu. */
+  const [chiediChi, setChiediChi] = useState(io === null)
   const [cambio, setCambio] = useState<{ attivita: Attivita; da: string; a: string | null; quante: number } | null>(
     null,
   )
@@ -46,8 +55,8 @@ export function App() {
   const {
     stato,
     ricarica,
-    crea,
-    modifica,
+    crea: creaAttivita,
+    modifica: salvaModifica,
     rinominaProgetto,
     cestino,
     cestina,
@@ -57,7 +66,36 @@ export function App() {
     mostraAvviso,
     chiudiAvviso,
   } = useAttivita()
-  const faccende = useFaccende(mostraAvviso)
+  const premi = usePremi(mostraAvviso, io)
+  const faccende = useFaccende(mostraAvviso, io, premi.ricarica)
+  const datiPremi = premi.stato.fase === 'pronto' ? premi.stato.dati : null
+
+  /** Chi completa riceve il guadagno (doc/08, "Premi"): lo scrive il database, qui si dice chi è e si rilegge. */
+  const modifica = async (id: number, cambi: Modifica) => {
+    await salvaModifica(id, cambi.stato === 'completo' ? { ...cambi, fatta_da: io } : cambi)
+    if (cambi.stato) void premi.ricarica()
+  }
+  const crea = async (nuova: NuovaAttivita) => {
+    if (nuova.stato !== 'completo') return creaAttivita(nuova)
+    const creata = await creaAttivita({ ...nuova, fatta_da: io })
+    void premi.ricarica()
+    return creata
+  }
+
+  const guadagnoDi = (faccenda: Faccenda) => {
+    const persona = chiGuadagna(faccenda.di, io)
+    return persona && { persona, importo: VALORI.faccenda }
+  }
+  /** "+3 € · Saldatore 28 € di 60 €", per la card dell'albero: com'è appena completata, senza aspettare il database. */
+  const guadagnoAttivita = (): string | null => {
+    if (!io || !datiPremi) return null
+    const importo = VALORI.attivita
+    const saldo = datiPremi.saldi[io] + importo
+    const attuale = inFila(datiPremi.premi, io)[0]
+    if (!attuale) return `+${euro(importo)} · hai ${euro(saldo)}`
+    const { raggiunto } = avanzamento(saldo, attuale.costo)
+    return `+${euro(importo)} · ${attuale.titolo} ${raggiunto ? 'raggiunto! 🎁' : `${euro(saldo)} di ${euro(attuale.costo)}`}`
+  }
   const progetti = stato.fase === 'pronto' ? progettiInUso(stato.attivita) : []
   const arbusti = useArbusti(faccende.stato)
   /**
@@ -154,6 +192,11 @@ export function App() {
           setMenuAperto(false)
           setNuovaAperta(true)
         }}
+        io={io}
+        onChiSono={() => {
+          setMenuAperto(false)
+          setChiediChi(true)
+        }}
         onInstalla={
           statoInstallazione === 'installata'
             ? undefined
@@ -179,6 +222,8 @@ export function App() {
               <Dashboard
                 attivita={attivita}
                 faccende={faccende}
+                guadagnoDi={guadagnoDi}
+                premio={io && datiPremi ? { dati: datiPremi, io } : null}
                 onDettagli={(a) => setDettagliDi(a.id)}
                 onDiario={azioni.apriDiario}
                 onModifica={azioni.modifica}
@@ -187,7 +232,8 @@ export function App() {
             )}
           </ConAttivita>
         )}
-        {rotta === 'faccende' && <PaginaFaccende faccende={faccende} onAvviso={mostraAvviso} />}
+        {rotta === 'faccende' && <PaginaFaccende faccende={faccende} guadagnoDi={guadagnoDi} onAvviso={mostraAvviso} />}
+        {rotta === 'premi' && <PaginaPremi premi={premi} io={io} />}
         {rotta === 'foresta' && (
           <ConAttivita stato={stato} onRiprova={ricarica}>
             {(attivita) => <PaginaForesta attivita={attivita} arbusti={arbusti} />}
@@ -228,7 +274,7 @@ export function App() {
           onConferma={() => {
             void modifica(daCompletare.attivita.id, daCompletare.modifica)
             // La Foresta (doc/08): ogni attività completata pianta un albero, e lo si vede crescere.
-            setPiantata(daCompletare.attivita)
+            setPiantata({ attivita: daCompletare.attivita, guadagno: guadagnoAttivita() })
             setDaCompletare(null)
           }}
         >
@@ -240,8 +286,9 @@ export function App() {
       )}
       {piantata && (
         <AlberoPiantato
-          key={piantata.id}
-          attivita={piantata}
+          key={piantata.attivita.id}
+          attivita={piantata.attivita}
+          guadagno={piantata.guadagno}
           tutte={stato.fase === 'pronto' ? stato.attivita : []}
           onChiudi={() => setPiantata(null)}
         />
@@ -270,7 +317,26 @@ export function App() {
           onChiudi={() => setDiarioDi(null)}
         />
       )}
+      {chiediChi && (
+        <ChiSono
+          io={io}
+          onScegli={(persona) => {
+            setIo(persona)
+            setChiediChi(false)
+          }}
+          onChiudi={() => setChiediChi(false)}
+        />
+      )}
       {avviso && <Avviso messaggio={avviso} onChiudi={chiudiAvviso} />}
+      {premi.traguardo && (
+        <Coriandoli
+          piccola
+          emoji={premi.traguardo.emoji}
+          titolo={`Puoi comprare: ${premi.traguardo.titolo}`}
+          sotto="Hai messo da parte tutta la cifra"
+          onFine={premi.chiudiTraguardo}
+        />
+      )}
     </div>
   )
 }

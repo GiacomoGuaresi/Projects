@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Rilievo } from '../dominio/ordinamento'
+import { PERSONE, type Persona } from '../dominio/persone'
 
 // Le preferenze dell'interfaccia (doc/08-interfaccia.md, "Dashboard"), salvate in
 // un cookie per ciascuna: restano tra una visita e l'altra sullo stesso dispositivo.
@@ -33,6 +34,26 @@ export function useInterruttore(nome: string, predefinito: boolean): [boolean, (
   }
 
   return [acceso, cambia]
+}
+
+const COOKIE_CHI_SONO = 'projects_chi_sono'
+
+/** Chi usa questo dispositivo, dal cookie; `null` se non l'ha ancora detto (o è un valore rovinato). */
+export function leggiChiSono(testo: string): Persona | null {
+  const salvato = leggiCookie(testo, COOKIE_CHI_SONO)
+  return PERSONE.find((p) => p === salvato) ?? null
+}
+
+/** Chi usa questo dispositivo: suoi i guadagni di quello che si completa da qui (doc/08, "Premi"). */
+export function useChiSono(): [Persona | null, (persona: Persona) => void] {
+  const [io, setIo] = useState(() => leggiChiSono(document.cookie))
+
+  const cambia = (persona: Persona) => {
+    setIo(persona)
+    document.cookie = `${COOKIE_CHI_SONO}=${persona}; path=${import.meta.env.BASE_URL}; max-age=${DURATA}; SameSite=Lax`
+  }
+
+  return [io, cambia]
 }
 
 const COOKIE_RILIEVI = 'projects_rilievi'

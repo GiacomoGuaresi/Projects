@@ -15,11 +15,11 @@ Le attività si raggruppano per **progetto**: un'etichetta libera (es. "Casa", "
 2. **Gratuito**: nessun costo di hosting o database.
 3. **Privato**: il codice è pubblico, i dati li vede solo chi accede.
 4. **Zero manutenzione**: nessun server, stesso progetto Supabase di Grocery.
-5. **Essenziale**: solo ciò che serve davvero. Niente scadenze, notifiche, spese o allegati.
+5. **Essenziale**: solo ciò che serve davvero. Niente notifiche, allegati o contabilità delle spese (i **premi** contano solo quanto ci si è guadagnati).
 
 ## Utenti
 
-Il proprietario e la partner, **allo stesso livello**: vedono e modificano tutto, senza filtri per utente e senza assegnatari.
+Il proprietario e la partner, **allo stesso livello**: vedono e modificano tutto, senza filtri per utente. L'account è uno solo; le faccende possono essere di uno dei due, e ogni dispositivo sa chi lo usa, per i **premi**.
 
 ## Volumi attesi
 

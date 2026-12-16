@@ -80,10 +80,16 @@ export class FaccendeSupabase {
 
   /**
    * Se è fatta e viene da una ricorrenza programmata, la ricorrenza riparte da
-   * `oggi`. Togliere la spunta non la riporta indietro.
+   * `oggi`. Togliere la spunta non la riporta indietro. `io` è chi usa il
+   * dispositivo: se la faccenda è di tutti il guadagno è suo (supabase/sql/016).
    */
-  async segna(id: number, completa: boolean, oggi: Giorno): Promise<Faccenda> {
-    const { data, error } = await this.client.from('faccende').update({ completa }).eq('id', id).select('id, ricorrenza_id').single()
+  async segna(id: number, completa: boolean, oggi: Giorno, io: Persona | null): Promise<Faccenda> {
+    const { data, error } = await this.client
+      .from('faccende')
+      .update({ completa, fatta_da: completa ? io : null })
+      .eq('id', id)
+      .select('id, ricorrenza_id')
+      .single()
     if (error) throw fallita('Faccenda non salvata', error)
     if (completa && data.ricorrenza_id !== null) await this.riparte(data.ricorrenza_id, oggi)
     return this.leggi(id)
@@ -93,10 +99,10 @@ export class FaccendeSupabase {
    * Una programmata già fatta, rifatta oggi: il database segna `completata_il`
    * adesso e conta un arbusto (supabase/sql/012); la ricorrenza riparte da `oggi`.
    */
-  async rifai(id: number, oggi: Giorno): Promise<Faccenda> {
+  async rifai(id: number, oggi: Giorno, io: Persona | null): Promise<Faccenda> {
     const { data, error } = await this.client
       .from('faccende')
-      .update({ completa: true, completata_il: new Date().toISOString() })
+      .update({ completa: true, completata_il: new Date().toISOString(), fatta_da: io })
       .eq('id', id)
       .select('id, ricorrenza_id')
       .single()

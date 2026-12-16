@@ -149,6 +149,18 @@ I conti che non hanno bisogno di uno storico. Per ora uno solo, `faccende_fatte`
 
 Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminare una faccenda fatta no. La sessione lo legge e basta; lo scrive solo il trigger. Gli alberi invece non hanno tabella: sono le righe di `attivita` con `stato = 'completo'`.
 
+## Premi: `projects.premi`, `guadagni`
+
+Ogni cosa fatta vale qualche euro verso una fila di acquisti ([08](08-interfaccia.md), "Premi"). Script `supabase/sql/016_premi.sql`, poi `017_premi_emoji_extra.sql` (emoji ed extra). Si parte da zero: quello già fatto prima non conta.
+
+- **`fatta_da`** (`jack` · `ale` · NULL) su `attivita` e `faccende`: chi l'ha completata, cioè chi usa il dispositivo. Lo scrive l'app insieme al completamento; un trigger lo azzera alla riapertura.
+- **Valori fissi**: 1 € una faccenda, 3 € un'attività, per tutti. Scritti nel trigger e in `src/dominio/premi.ts` (`VALORI`): vanno cambiati insieme.
+- **`premi`**: la fila di ognuno (`persona`, `titolo`, `costo` stimato, `ordine`, `emoji` facoltativa: senza, l'app la indovina dal titolo). Comprato ⇒ `pagato` (il prezzo vero) e `acquistato_il`, sempre tutti e due o nessuno.
+- **`guadagni`**: una riga per cosa fatta, con titolo e importo. `faccenda_id` e `attivita_id` sono `on delete set null`: eliminata la voce, il guadagno resta. La sessione la legge; scrive solo il trigger, tranne gli **extra** (`tipo = 'extra'`): credito dato o tolto a mano, col motivo in `titolo` e un importo che può essere negativo (mai zero). La sessione può inserire ed eliminare solo quelli, e solo le colonne `persona`, `tipo`, `titolo`, `importo`.
+- Vista **`saldi`**: guadagnato − speso per persona; può andare sotto zero.
+
+Il guadagno va a `faccende.di`, o a `fatta_da` se la faccenda è di tutti; per le attività a `fatta_da`. Se non c'è nessuna persona non si guadagna: è il caso di una faccenda di tutti spuntata da Nightstand, che non scrive `fatta_da`.
+
 ## Viste
 
 - **`projects.attivita_elenco`** (`security_invoker = true`): le colonne di `attivita` più `ha_diario boolean`, usata da tutte le pagine. Comprende le cestinate: le separa l'app.
@@ -171,6 +183,10 @@ Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminar
 | update di `faccende` da non fatta a fatta (o viceversa) | `contatori.faccende_fatte` +1 (o −1, mai sotto zero) |
 | update di `faccende` già fatta con `completata_il` più recente (rifatta) | `contatori.faccende_fatte` +1 |
 | update di `faccende` con `di` da non fatta a fatta (o viceversa), di una ricorrenza a turno | `ricorrenze.turno` all'altra persona (o di nuovo a `di`) |
+| `faccende` fatta o rifatta; `attivita` completata, anche alla creazione | una riga in `guadagni` |
+| `attivita` riaperta | si tolgono i suoi `guadagni` |
+| `faccende` riaperta | si toglie il suo ultimo guadagno, **solo se è di oggi** (ora di Roma): riaprire una ricorrente di ieri è rifarla |
+| `faccende` o `attivita` non completa | `fatta_da = NULL` |
 
 ## Permessi
 

@@ -38,6 +38,11 @@
   --color-postit-bordo: #efe4b0;
   --color-postit-scuro: #fcf2c6;
 
+  /* Le monete dei premi (doc/08, "Premi"): l'oro, il suo bordo e il fondo di un traguardo raggiunto. */
+  --color-oro: #f6c445;
+  --color-oro-scuro: #b47a12;
+  --color-oro-chiaro: #fff4cf;
+
   /* Le persone, per la chip "di chi è" delle faccende: Jack blu, Ale rossa. */
   --color-jack: #2f5a8a;
   --color-jack-chiaro: #e3edf8;
@@ -131,6 +136,86 @@
   --animate-sale: sale 18s linear infinite;
   /* Il pallino rosso delle novità nel menu: un battito ogni tanto. */
   --animate-richiamo: richiamo 2.6s ease-in-out infinite;
+  /* I premi (doc/08, "Premi"): una moneta cade nel barattolo, il riflesso
+     scorre sulla barra, l'emoji del premio raggiunto saltella, i coriandoli
+     cadono, la riga in Dashboard sobbalza quando il saldo sale. */
+  --animate-moneta-cade: moneta-cade 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  --animate-riflesso: riflesso 2.4s ease-in-out infinite;
+  --animate-saltella: saltella 1.4s ease-in-out infinite;
+  --animate-dondola: dondola 3s ease-in-out infinite alternate;
+  --animate-coriandolo: coriandolo 2.6s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+  --animate-sobbalza: sobbalza 500ms ease-out;
+  --animate-brillio: brillio 1.6s ease-in-out infinite alternate;
+  @keyframes moneta-cade {
+    from {
+      opacity: 0;
+      transform: translateY(-60px);
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+  @keyframes riflesso {
+    0%,
+    40% {
+      translate: -120% 0;
+    }
+    100% {
+      translate: 320% 0;
+    }
+  }
+  @keyframes saltella {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    70% {
+      transform: translateY(-7px) rotate(-8deg);
+    }
+    80% {
+      transform: translateY(0) rotate(6deg);
+    }
+    90% {
+      transform: translateY(-3px) rotate(0deg);
+    }
+  }
+  @keyframes dondola {
+    from {
+      rotate: -4deg;
+    }
+    to {
+      rotate: 4deg;
+    }
+  }
+  @keyframes coriandolo {
+    from {
+      opacity: 1;
+      translate: 0 -10vh;
+      rotate: 0deg;
+    }
+    85% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      translate: var(--dx, 0) 105vh;
+      rotate: var(--giri, 540deg);
+    }
+  }
+  @keyframes sobbalza {
+    35% {
+      transform: scale(1.03);
+    }
+  }
+  @keyframes brillio {
+    from {
+      box-shadow: 0 0 0 0 rgb(246 196 69 / 0.55);
+    }
+    to {
+      box-shadow: 0 0 0 7px rgb(246 196 69 / 0);
+    }
+  }
   @keyframes richiamo {
     0%,
     70%,
@@ -336,8 +421,16 @@ body {
   .animate-brilla,
   .animate-ondeggia,
   .animate-alone,
-  .animate-scintilla {
+  .animate-scintilla,
+  .animate-riflesso,
+  .animate-saltella,
+  .animate-dondola,
+  .animate-brillio {
     animation: none !important;
+  }
+  /* I coriandoli fermi coprirebbero la pagina: non ci sono. */
+  .animate-coriandolo {
+    display: none;
   }
   /* Le decorazioni delle feste invece restano, ferme dove sono: la foto dello sfondo le vuole. */
   .animate-scoppia,

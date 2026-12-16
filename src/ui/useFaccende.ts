@@ -16,7 +16,13 @@ export type StatoFaccende =
  * ricorrenti, che restano finché non tornano) e crea quelle delle ricorrenze
  * arrivate.
  */
-export function useFaccende(onAvviso: (messaggio: string) => void) {
+export function useFaccende(
+  onAvviso: (messaggio: string) => void,
+  /** Chi usa il dispositivo: suo il guadagno delle faccende di tutti. */
+  io: Persona | null,
+  /** Una faccenda spuntata, riaperta o rifatta è stata salvata: i guadagni sono cambiati. */
+  onSalvata: () => void,
+) {
   const [stato, setStato] = useState<StatoFaccende>({ fase: 'caricamento' })
 
   const ricarica = useCallback(async () => {
@@ -51,14 +57,15 @@ export function useFaccende(onAvviso: (messaggio: string) => void) {
     async (id: number, completa: boolean) => {
       aggiorna((elenco) => elenco.map((f) => (f.id === id ? segnaCompleta(f, completa) : f)))
       try {
-        const riga = await faccende().segna(id, completa, oggi())
+        const riga = await faccende().segna(id, completa, oggi(), io)
         aggiorna((elenco) => elenco.map((f) => (f.id === id ? riga : f)))
+        onSalvata()
       } catch (errore) {
         onAvviso((errore as Error).message)
         void ricarica()
       }
     },
-    [onAvviso, ricarica],
+    [io, onAvviso, onSalvata, ricarica],
   )
 
   /** Una programmata già fatta, rifatta oggi: si vede subito; se non riesce avvisa e rilegge. */
@@ -66,14 +73,15 @@ export function useFaccende(onAvviso: (messaggio: string) => void) {
     async (id: number) => {
       aggiorna((elenco) => elenco.map((f) => (f.id === id ? rifatta(f) : f)))
       try {
-        const riga = await faccende().rifai(id, oggi())
+        const riga = await faccende().rifai(id, oggi(), io)
         aggiorna((elenco) => elenco.map((f) => (f.id === id ? riga : f)))
+        onSalvata()
       } catch (errore) {
         onAvviso((errore as Error).message)
         void ricarica()
       }
     },
-    [onAvviso, ricarica],
+    [io, onAvviso, onSalvata, ricarica],
   )
 
   /** Cambia chi la fa: si vede subito; se non riesce avvisa e rilegge. */

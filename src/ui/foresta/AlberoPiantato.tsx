@@ -35,6 +35,8 @@ interface Props {
   attivita: Attivita
   /** Tutte le attività, per specie e numero del boschetto. */
   tutte: readonly Attivita[]
+  /** Quanto è valsa, già scritto ("+3 € · Saldatore 28 € di 60 €"); `null` se non si sa di chi è. */
+  guadagno: string | null
   onChiudi: () => void
 }
 
@@ -44,7 +46,7 @@ interface Props {
  * quella della Foresta (stesso seed, specie del boschetto, stagione di oggi),
  * che cresce da com'era ad albero. Si chiude da sola, con un tocco o con Esc.
  */
-export function AlberoPiantato({ attivita, tutte, onChiudi }: Props) {
+export function AlberoPiantato({ attivita, tutte, guadagno, onChiudi }: Props) {
   const [cresciuto, setCresciuto] = useState(false)
   const [esce, setEsce] = useState(false)
   const chiudi = useRef(onChiudi)
@@ -154,6 +156,7 @@ export function AlberoPiantato({ attivita, tutte, onChiudi }: Props) {
         <p className="mt-0.5 text-sm text-testo-tenue">
           {numero}° albero in <strong className="text-testo">{nome}</strong>
         </p>
+        {guadagno && <p className="mt-1.5 text-sm font-semibold text-girasole-scuro">{guadagno}</p>}
         <a
           href="#/foresta"
           className="mt-3 inline-flex min-h-10 items-center rounded-[11px] bg-salvia px-4 text-sm font-semibold text-panna hover:bg-salvia-scura"

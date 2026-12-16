@@ -5,7 +5,7 @@ import type { Persona } from '../dominio/persone'
 
 export const infoPersone: Record<
   Persona,
-  { nome: string; sigla: string; vuota: string; presa: string; pallino: string }
+  { nome: string; sigla: string; vuota: string; presa: string; pallino: string; anello: string; sfumatura: string }
 > = {
   jack: {
     nome: 'Jack',
@@ -13,6 +13,8 @@ export const infoPersone: Record<
     vuota: 'bg-jack-chiaro text-jack',
     presa: 'bg-jack text-white',
     pallino: 'bg-jack',
+    anello: 'ring-jack',
+    sfumatura: 'bg-linear-to-br from-jack to-[#3f72ab]',
   },
   ale: {
     nome: 'Ale',
@@ -20,6 +22,8 @@ export const infoPersone: Record<
     vuota: 'bg-ale-chiaro text-ale',
     presa: 'bg-ale text-white',
     pallino: 'bg-ale',
+    anello: 'ring-ale',
+    sfumatura: 'bg-linear-to-br from-ale to-[#c24a50]',
   },
 }
 

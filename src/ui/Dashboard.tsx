@@ -1,16 +1,18 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, CircleCheck, Play, Search, X, type LucideIcon } from 'lucide-react'
+import type { Persona } from '../dominio/persone'
 import { schedeProgetti } from '../dominio/ordinamento'
 import { contieneParole, paroleRicerca } from '../dominio/ricerca'
-import type { Attivita, Modifica, NuovaAttivita } from '../dominio/tipi'
+import type { Attivita, DatiPremi, Faccenda, Modifica, NuovaAttivita } from '../dominio/tipi'
 import { AggiuntaRapida } from './AggiuntaRapida'
-import { CardFaccende } from './CardFaccende'
+import { CardFaccende, type GuadagnoVisto } from './CardFaccende'
 import { useChiusi, useFissati, useInterruttore, useRilievi } from './preferenze'
 import { usePressioneLunga } from './pressioneLunga'
 import { ProgettoConIcona } from './ProgettoConIcona'
 import { PulsanteDiario } from './PulsanteDiario'
 import { PulsanteStato } from './PulsanteStato'
 import { PulsanteStella } from './PulsanteStella'
+import { RigaPremio } from './RigaPremio'
 import { TitoloConTag } from './TitoloConTag'
 import type { useFaccende } from './useFaccende'
 
@@ -18,6 +20,9 @@ interface Props {
   attivita: readonly Attivita[]
   /** La card delle faccende, in cima. */
   faccende: ReturnType<typeof useFaccende>
+  guadagnoDi: (faccenda: Faccenda) => GuadagnoVisto | null
+  /** Il proprio premio attuale, in cima; `null` finché non si sa (o non si sa chi è). */
+  premio: { dati: DatiPremi; io: Persona } | null
   /** Apre il modale con tutti i campi dell'attività. */
   onDettagli: (attivita: Attivita) => void
   onDiario: (attivita: Attivita) => void
@@ -35,7 +40,7 @@ interface Props {
  * Sopra i progetti, la card delle faccende. Il campo di ricerca in alto filtra
  * progetti e attività.
  */
-export function Dashboard({ attivita, faccende, onDettagli, onDiario, onModifica, onCrea }: Props) {
+export function Dashboard({ attivita, faccende, guadagnoDi, premio, onDettagli, onDiario, onModifica, onCrea }: Props) {
   const [soloInCorso, setSoloInCorso] = useInterruttore('projects_in_corso', false)
   const [mostraCompleti, setMostraCompleti] = useInterruttore('projects_completi', true)
   const [rilievi, cambiaRilievo] = useRilievi()
@@ -79,12 +84,14 @@ export function Dashboard({ attivita, faccende, onDettagli, onDiario, onModifica
     <CardFaccende
       className="mb-3 break-inside-avoid"
       faccende={faccende}
+      guadagnoDi={guadagnoDi}
       soloDaFare={soloInCorso || !mostraCompleti}
     />
   )
 
   return (
     <div className="flex flex-col gap-3">
+      {premio && !cercando && <RigaPremio {...premio} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
         <h2 className="flex items-baseline gap-2 text-lg font-semibold">
           Progetti <span className="text-sm font-normal text-testo-tenue">({mostrate.length})</span>

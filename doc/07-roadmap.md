@@ -58,6 +58,8 @@ Step piccoli e incrementali: ognuno si chiude con test verdi, build riuscita, **
 - [ ] **Foresta viva**: terreno in rilievo con laghetti, sentieri e rocce; stagioni, giorno e notte dal calendario e dall'ora veri; meteo reale di Milano da Open-Meteo (pioggia, neve, temporale, nebbia); vento, uccelli, farfalle, lucciole, foglie che cadono, stelle e luna; selettore nascosto per provare tutto
 - [ ] **Specie della Foresta**: dodici specie di albero, una per boschetto; la specie si cambia dalla Dashboard tenendo premuto sul progetto, salvata su Supabase (lo sfondo di ProjectsWallpaper non ha i cookie); senza scelta resta quella dal nome
 - [ ] **Cestino**: eliminare sposta nel cestino per 30 giorni, pagina `#/cestino` per ripristinare o eliminare per sempre (`supabase/sql/008_cestino.sql`, da applicare a mano)
+- [x] **Premi**: guadagni per faccende e attività, fila di acquisti per Jack e Ale, pagina `#/premi` (`supabase/sql/016_premi.sql`, applicato il 2026-12-16)
+- [x] **Premi più allegri**: emoji dei premi, barattolo di monete, coriandoli e crediti extra a mano (`supabase/sql/017_premi_emoji_extra.sql`, applicato il 2026-12-16)
 
 ## Fase 4 · Assistente IA
 - [ ] Scelta del provider con tier gratuito

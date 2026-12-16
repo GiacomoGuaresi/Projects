@@ -21,14 +21,16 @@ export interface Attivita {
   /** Nel cestino da questo momento; `null` se non è stata eliminata. */
   eliminata_il: string | null
   ha_diario: boolean
+  /** Chi l'ha completata: riceve il guadagno (supabase/sql/016). */
+  fatta_da?: Persona | null
 }
 
 /** I campi che l'interfaccia cambia; il resto lo gestisce il database. */
 export type Modifica = Partial<
-  Pick<Attivita, 'titolo' | 'progetto' | 'stato' | 'avanzamento'>
+  Pick<Attivita, 'titolo' | 'progetto' | 'stato' | 'avanzamento' | 'fatta_da'>
 >
 
-export type NuovaAttivita = Pick<Attivita, 'titolo' | 'progetto' | 'stato'>
+export type NuovaAttivita = Pick<Attivita, 'titolo' | 'progetto' | 'stato' | 'fatta_da'>
 
 /**
  * Un'attività veloce e ripetitiva (tabella `faccende`): solo il titolo e se è
@@ -111,4 +113,46 @@ export interface VoceDiario {
   testo: string
   creata_il: string
   modificata_il: string
+}
+
+/** Un acquisto in fila, o già fatto (tabella `premi`). */
+export interface Premio {
+  id: number
+  persona: Persona
+  titolo: string
+  /** Il prezzo stimato, in euro. */
+  costo: number
+  /** L'immagine scelta; `null` se la si indovina dal titolo. */
+  emoji: string | null
+  /** Il posto nella fila, dal più piccolo. */
+  ordine: number
+  /** Il prezzo vero; `null` finché non è comprato. */
+  pagato: number | null
+  acquistato_il: string | null
+  creato_il: string
+}
+
+/** Guadagnato meno speso (vista `saldi`); può andare sotto zero. */
+export interface Saldo {
+  persona: Persona
+  saldo: number
+}
+
+/** Una cosa fatta, con quanto è valsa in quel momento (tabella `guadagni`). */
+export interface Guadagno {
+  id: number
+  persona: Persona
+  /** `extra` è credito dato o tolto a mano, e solo lui può essere negativo. */
+  tipo: 'faccenda' | 'attivita' | 'extra'
+  /** Per un extra, il motivo. */
+  titolo: string
+  importo: number
+  creato_il: string
+}
+
+export interface DatiPremi {
+  premi: Premio[]
+  saldi: Record<Persona, number>
+  /** Solo gli ultimi di ognuno, dal più recente. */
+  guadagni: Guadagno[]
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { Broom, Download, LayoutDashboard, Plus, Smartphone, Trash2, Trees, X, type LucideIcon } from 'lucide-react'
+import { Broom, Download, Gift, LayoutDashboard, Plus, Smartphone, Trash2, Trees, UserRound, X, type LucideIcon } from 'lucide-react'
+import type { Persona } from '../dominio/persone'
 import { Pallino } from './Pallino'
+import { infoPersone } from './Persona'
 import { indirizzi, type Rotta } from './rotta'
 import { testoVersione } from './versione'
 
@@ -14,6 +16,7 @@ const sezioni: { rotta: Rotta; etichetta: string; icona: LucideIcon }[] = [
   { rotta: 'dashboard', etichetta: 'Dashboard', icona: LayoutDashboard },
   { rotta: 'faccende', etichetta: 'Faccende', icona: Broom },
   { rotta: 'foresta', etichetta: 'Foresta', icona: Trees },
+  { rotta: 'premi', etichetta: 'Premi', icona: Gift },
   { rotta: 'cestino', etichetta: 'Cestino', icona: Trash2 },
 ]
 
@@ -25,6 +28,9 @@ interface Props {
   onChiudi: () => void
   /** L'azione "Nuova attività", staccata dalle sezioni. */
   onNuova: () => void
+  /** Chi usa questo dispositivo, e la voce per cambiarlo. */
+  io: Persona | null
+  onChiSono: () => void
   /** In fondo al menu "Installa l'app", finché l'app non è installata. Se manca, la voce non c'è. */
   onInstalla?: () => void
 }
@@ -36,7 +42,7 @@ interface Props {
  * sotto non scorre, e alla chiusura il fuoco torna dov'era. Da desktop è una
  * colonna fissa, sempre visibile.
  */
-export function MenuLaterale({ aperto, corrente, avvisi = {}, onChiudi, onNuova, onInstalla }: Props) {
+export function MenuLaterale({ aperto, corrente, avvisi = {}, onChiudi, onNuova, io, onChiSono, onInstalla }: Props) {
   const pannello = useRef<HTMLElement>(null)
 
   // Se la finestra si allarga col menu aperto lo si chiude, così la pagina
@@ -127,12 +133,20 @@ export function MenuLaterale({ aperto, corrente, avvisi = {}, onChiudi, onNuova,
           Nuova attività
         </button>
         {/* Le voci di servizio stanno in fondo, lontane dall'uso di tutti i giorni. */}
+        <button
+          type="button"
+          onClick={onChiSono}
+          className="mt-auto flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-fondo active:bg-bordo"
+        >
+          <UserRound className="size-[18px] text-testo-tenue" aria-hidden="true" />
+          {io ? `Sei ${infoPersone[io].nome} · cambia` : 'Chi sei?'}
+        </button>
         <a
           href={WIDGET_ANDROID}
           target="_blank"
           rel="noopener noreferrer"
           onClick={onChiudi}
-          className="mt-auto flex min-h-11 items-center gap-3 rounded-lg px-3 hover:bg-fondo active:bg-bordo"
+          className="flex min-h-11 items-center gap-3 rounded-lg px-3 hover:bg-fondo active:bg-bordo"
         >
           <Smartphone className="size-[18px] text-testo-tenue" aria-hidden="true" />
           Widget Android

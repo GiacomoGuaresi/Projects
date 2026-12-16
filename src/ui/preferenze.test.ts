@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leggiChiusi, leggiCookie, leggiFissati, leggiRilievi } from './preferenze'
+import { leggiChiSono, leggiChiusi, leggiCookie, leggiFissati, leggiRilievi } from './preferenze'
 
 describe('leggiChiusi', () => {
   it('legge le chiavi, anche quella vuota di "Senza progetto", e scarta il resto', () => {
@@ -50,5 +50,13 @@ describe('leggiCookie', () => {
 
   it('decodifica il valore', () => {
     expect(leggiCookie('nome=a%20b', 'nome')).toBe('a b')
+  })
+})
+
+describe('leggiChiSono', () => {
+  it('legge la persona, e un valore assente o rovinato vale "non detto"', () => {
+    expect(leggiChiSono('altro=1; projects_chi_sono=ale')).toBe('ale')
+    expect(leggiChiSono('projects_chi_sono=pippo')).toBeNull()
+    expect(leggiChiSono('')).toBeNull()
   })
 })

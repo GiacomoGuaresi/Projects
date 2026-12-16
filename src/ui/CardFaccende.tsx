@@ -4,6 +4,8 @@ import { Broom, CalendarSync, Circle, CircleCheck, Hourglass, Trash2 } from 'luc
 import { stagione } from '../dominio/ambiente'
 import { contoDiOggi, faccendeDiOggi, programmata, prossimoTurno, quandoTorna, ricorrente } from '../dominio/faccende'
 import type { Persona } from '../dominio/persone'
+import { euro } from '../dominio/premi'
+import { Moneta } from './premi/Moneta'
 import { oggi } from '../dominio/ricorrenze'
 import type { Faccenda, Giorno } from '../dominio/tipi'
 import { AggiuntaRapida } from './AggiuntaRapida'
@@ -15,8 +17,16 @@ import type { useFaccende } from './useFaccende'
 
 type Faccende = ReturnType<typeof useFaccende>
 
+/** Quanto vale una faccenda appena fatta, e per chi. */
+export interface GuadagnoVisto {
+  persona: Persona
+  importo: number
+}
+
 interface Props {
   faccende: Faccende
+  /** Il "+1 €" che vola via con l'arbustino; `null` se non si sa a chi va. */
+  guadagnoDi: (faccenda: Faccenda) => GuadagnoVisto | null
   /** Nasconde le faccende già fatte (interruttori della Dashboard). */
   soloDaFare?: boolean
   /** Classi in più, per stare nelle colonne della Dashboard. */
@@ -33,6 +43,7 @@ interface Props {
  */
 export function CardFaccende({
   faccende: { stato, ricarica, crea, segna, rifai, assegna, rinomina, elimina },
+  guadagnoDi,
   soloDaFare = false,
   className = '',
 }: Props) {
@@ -48,7 +59,7 @@ export function CardFaccende({
 
   /** La Foresta (doc/08): ogni faccenda fatta è un arbusto, e lo si vede spuntare. */
   const spunta = (f: Faccenda, punto: Punto) =>
-    setArbusti((prima) => [...prima, { chiave: Date.now(), seed: f.id, ...punto }])
+    setArbusti((prima) => [...prima, { chiave: Date.now(), seed: f.id, guadagno: guadagnoDi(f), ...punto }])
 
   return (
     // Un post-it giallo: si distingue subito dalle card bianche dei progetti.
@@ -140,13 +151,14 @@ interface Punto {
 interface ArbustoNuovo extends Punto {
   chiave: number
   seed: number
+  guadagno: GuadagnoVisto | null
 }
 
 /**
  * Un arbustino che spunta dal pulsante della faccenda appena fatta e vola via.
- * Sta in un portale fisso, così resta anche se la riga sparisce (con "solo da fare").
+ * Accanto, quanto vale per chi l'ha fatta (doc/08, "Premi"). Sta in un portale fisso, così resta anche se la riga sparisce (con "solo da fare").
  */
-function ArbustoCheSpunta({ arbusto: { seed, x, y }, onFine }: { arbusto: ArbustoNuovo; onFine: () => void }) {
+function ArbustoCheSpunta({ arbusto: { seed, guadagno, x, y }, onFine }: { arbusto: ArbustoNuovo; onFine: () => void }) {
   const fine = useRef(onFine)
   useEffect(() => {
     fine.current = onFine
@@ -156,14 +168,20 @@ function ArbustoCheSpunta({ arbusto: { seed, x, y }, onFine }: { arbusto: Arbust
     return () => window.clearTimeout(t)
   }, [])
   return createPortal(
-    <svg
-      viewBox="-10 -13 20 16"
-      className="animate-spunta pointer-events-none fixed z-50 h-8 w-10"
+    <div
+      className="animate-spunta pointer-events-none fixed z-50 flex items-center"
       style={{ left: x - 20, top: y - 34 }}
       aria-hidden="true"
     >
-      <Arbusto seed={seed} stagione={stagione(new Date())} />
-    </svg>,
+      <svg viewBox="-10 -13 20 16" className="h-8 w-10">
+        <Arbusto seed={seed} stagione={stagione(new Date())} />
+      </svg>
+      {guadagno && (
+        <Moneta className={`size-10 text-xs ring-2 ring-offset-1 ${infoPersone[guadagno.persona].anello}`}>
+          +{euro(guadagno.importo)}
+        </Moneta>
+      )}
+    </div>,
     document.body,
   )
 }

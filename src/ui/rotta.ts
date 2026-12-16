@@ -3,15 +3,17 @@ import { useSyncExternalStore } from 'react'
 /**
  * Le pagine, raggiunte con l'hash (doc/03-architettura.md): `#/` è la
  * Dashboard con le card per progetto, `#/faccende` la pagina Faccende,
- * `#/foresta` gli alberi delle attività completate, `#/cestino` le attività eliminate, `#/installa` le istruzioni per installare l'app. Con l'hash GitHub Pages non
+ * `#/foresta` gli alberi delle attività completate, `#/premi` i guadagni e la fila degli acquisti,
+ * `#/cestino` le attività eliminate, `#/installa` le istruzioni per installare l'app. Con l'hash GitHub Pages non
  * vede mai le rotte, quindi non serve un 404.html.
  */
-export type Rotta = 'dashboard' | 'faccende' | 'foresta' | 'cestino' | 'installa'
+export type Rotta = 'dashboard' | 'faccende' | 'foresta' | 'premi' | 'cestino' | 'installa'
 
 export const indirizzi: Record<Rotta, string> = {
   dashboard: '#/',
   faccende: '#/faccende',
   foresta: '#/foresta',
+  premi: '#/premi',
   cestino: '#/cestino',
   installa: '#/installa',
 }
@@ -21,6 +23,7 @@ function leggi(): Rotta {
   const hash = window.location.hash
   if (hash.startsWith(indirizzi.faccende)) return 'faccende'
   if (hash.startsWith(indirizzi.foresta)) return 'foresta'
+  if (hash.startsWith(indirizzi.premi)) return 'premi'
   if (hash.startsWith(indirizzi.cestino)) return 'cestino'
   if (hash.startsWith(indirizzi.installa)) return 'installa'
   return 'dashboard'

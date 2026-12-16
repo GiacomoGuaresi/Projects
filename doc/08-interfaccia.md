@@ -30,8 +30,10 @@ Come Grocery: un **menu laterale a scomparsa**, aperto dal pulsante ☰ nell'int
 | Sezioni | **Dashboard** | `layout-dashboard` |
 | Sezioni | **Faccende** | `broom` |
 | Sezioni | **Foresta** | `trees` |
+| Sezioni | **Premi** | `gift` |
 | Sezioni | **Cestino** | `trash-2` |
 | Azioni (staccate) | **Nuova attività** → apre il modale | `plus` |
+| Piede | **Sei Jack · cambia**: chi usa questo dispositivo (vedi "Premi") | `user-round` |
 | Piede | **Widget Android**: apre in una nuova scheda l'ultima Release di ProjectsWallpaper, con l'APK del widget della Foresta | `smartphone` |
 | Piede | **Installa l'app** (sparisce se già installata; apre il prompt del browser o le istruzioni) | `download` |
 
@@ -118,6 +120,25 @@ Pulizie e attività periodiche che si aggiungono da sole alle faccende ([04](04-
 - Toccare una riga apre **lo stesso wizard**, titolo *Modifica ricorrente*, già compilato con le scelte della ricorrenza: ogni passo mostra evidenziata la scelta attuale (toccarla passa avanti), e i segmenti della barra si toccano per **saltare dritti al passo** da cambiare. *Chi comincia* diventa *Adesso tocca a*, *La prima volta* diventa *La prossima volta*. L'ultimo passo ha, sotto il riepilogo, **In pausa** ed **Elimina la ricorrenza** (rosso, con conferma: la faccenda già in elenco resta), e il pulsante **Salva**. Cambiare tipo riparte dalla regola di quel tipo; una periodica che diventa programmata tiene più o meno la sua frequenza, in giorni.
 - Non si sceglie una data di inizio: la ricava l'app dalle scelte, e in modifica ritrova quella che dà le stesse date.
 - Arrivato il giorno, la faccenda compare nella card (all'apertura dell'app o al ritorno in primo piano). Se quella precedente è ancora da fare **non se ne aggiunge un'altra**; se è fatta, lascia il posto alla nuova. Le programmate, spuntate, ripartono da quel giorno: fatte in ritardo, la volta dopo arriva N giorni dopo. Quelle **a turno** passano all'altro quando si fanno: saltata una volta, resta di chi la doveva fare.
+
+## Premi
+
+Una faccenda fatta vale **1 €**, un'attività **3 €**, per tutti; gli euro si accumulano verso il prossimo regalo da farsi.
+
+- **"Chi usa questo dispositivo?"**: l'account è condiviso, quindi lo si chiede all'apertura finché non si risponde *Jack* o *Ale* (cookie `projects_chi_sono`, un anno); poi si cambia dal menu. Mai in modalità sfondo. Senza risposta non si guadagna niente dalle attività e dalle faccende di tutti.
+- **A chi va**: alla persona della faccenda; se è di tutti, e per le attività, a chi usa il dispositivo.
+- **Pagina Premi** (`#/premi`): una colonna a testa, prima la propria.
+  - **Testata** nel colore della persona: il saldo grande, che conta in salita quando cambia, "oggi +4 €" e un **barattolo di monete** che si riempie in proporzione al premio attuale (ogni moneta nuova ci cade dentro).
+  - **Premio attuale** in una card: emoji grande, barra alta con tacche a ogni quarto e una moneta sulla punta, "28 € di 60 €" e quanto manca in lavoro ("32 faccende, oppure 11 attività"). Raggiunta la cifra la card diventa dorata e compare **Comprato!**.
+  - **Poi**: i premi dopo, come tappe di un sentiero, con quanto manca a ognuno contando quelli prima. Sposta su e giù (la riga scivola al nuovo posto), modifica o elimina con la matita. In fondo si aggiunge il prossimo.
+  - **Già presi**: una bacheca di medaglie; toccandone una, **Rimetti in fila** annulla l'acquisto (con conferma).
+  - **Ultimi guadagni**: gli ultimi 20, con l'icona del tipo (faccenda, attività, extra).
+- **Immagine del premio**: un'emoji. Si indovina dal titolo mentre lo si scrive ("Saldatore" → 🔧; `emojiPer` in `src/dominio/premi.ts`), 🎁 se non si capisce; toccandola se ne sceglie un'altra da una griglia.
+- **± Extra**, nella testata: credito dato o tolto a mano a quella persona, con importo e motivo obbligatorio (un lavoro grosso che vale più di una spunta, un conto da sistemare). Sta tra gli ultimi guadagni, verde o rosso, e solo un extra si può eliminare (cestino, con conferma). Togliendo più del saldo si va sotto zero.
+- **Comprato!** chiede il **prezzo vero**, che si scala dal saldo: quello che avanza va al premio dopo, se è costato di più si riparte sotto zero. Poi **coriandoli** e il cartello "Saldatore è tuo!".
+- **Dashboard**: in cima una riga col proprio premio attuale, la sua emoji e la barra; sobbalza quando il saldo sale, dorata a cifra raggiunta. Porta alla pagina Premi. Mentre si cerca non c'è.
+- **Completando**: con l'arbustino della faccenda vola via una moneta "+1 €", cerchiata nel colore di chi la guadagna; la card dell'albero dice "+3 € · Saldatore 28 € di 60 €". Raggiunta la cifra, qualche coriandolo e il cartello "Puoi comprare: Saldatore".
+- Animazioni solo CSS (`src/index.css`); con "riduci movimento" tutto fermo e niente coriandoli.
 
 ## Foresta
 

@@ -8,12 +8,14 @@ import { AttivitaSupabase } from './attivita'
 import { DiarioSupabase } from './diario'
 import { FaccendeSupabase } from './faccende'
 import { fetchPaziente } from './orologio'
+import { PremiSupabase } from './premi'
 import { RicorrenzeSupabase } from './ricorrenze'
 
 export type { Accesso, EsitoAccesso } from './accesso'
 export type { AttivitaSupabase, RigaAttivita } from './attivita'
 export type { DiarioSupabase } from './diario'
 export type { FaccendeSupabase } from './faccende'
+export type { PremiSupabase } from './premi'
 export type { RicorrenzeSupabase } from './ricorrenze'
 
 let connessione: {
@@ -21,6 +23,7 @@ let connessione: {
   attivita: AttivitaSupabase
   diario: DiarioSupabase
   faccende: FaccendeSupabase
+  premi: PremiSupabase
   ricorrenze: RicorrenzeSupabase
 } | null = null
 
@@ -51,6 +54,7 @@ function connetti() {
     attivita: new AttivitaSupabase(client),
     diario: new DiarioSupabase(client),
     faccende: new FaccendeSupabase(client),
+    premi: new PremiSupabase(client),
     ricorrenze: new RicorrenzeSupabase(client),
   }
   return connessione
@@ -74,6 +78,11 @@ export function diario(): DiarioSupabase {
 /** Le query sulle faccende. */
 export function faccende(): FaccendeSupabase {
   return connetti().faccende
+}
+
+/** Le query sui premi. */
+export function premi(): PremiSupabase {
+  return connetti().premi
 }
 
 /** Le query sulle ricorrenze. */

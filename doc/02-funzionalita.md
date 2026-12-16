@@ -38,6 +38,15 @@ Legenda: ✅ confermata · 🔜 fase successiva · ❌ esclusa
 | Notifiche o promemoria a un orario | ❌ |
 | Progetto, diario, tag | ❌ |
 
+## Premi
+
+| Funzione | Stato |
+|---|---|
+| Ogni faccenda e ogni attività fatta vale qualche euro: **1 €** e **3 €**, per tutti | ✅ |
+| Fila di acquisti per persona, con prezzo stimato; all'acquisto si scrive quello vero | ✅ |
+| Avanzamento del premio attuale in cima alla Dashboard | ✅ |
+| Valori configurabili, premi di coppia | ❌ |
+
 ## Diario
 
 | Funzione | Stato |
