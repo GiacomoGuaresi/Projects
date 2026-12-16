@@ -1,3 +1,6 @@
+-- NON RILANCIARE: dal 2026-12-16 la valigia sta nello schema `adventures`
+-- (018_valigia_da_projects.sql di Adventures). Resta come storia.
+--
 -- Projects · 011 · Voci aggiunte a mano alla valigia (doc/04-modello-dati.md, doc/08-interfaccia.md).
 --
 -- Le voci che non stanno nel catalogo del codice, aggiunte per un viaggio solo

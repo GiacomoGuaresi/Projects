@@ -22,7 +22,7 @@ flowchart LR
    - la lettura e la scrittura sulle tabelle.
 3. Postgres applica i permessi con la **Row Level Security**: senza sessione non si vede nulla.
 4. Le regole di business stanno nel database: vincoli, trigger (completo ⇒ 100%), date automatiche, rinomina di un progetto.
-5. L'unica altra chiamata esterna è il meteo, da [Open-Meteo](https://open-meteo.com/): API pubblica senza chiave. Per la Foresta con le sole coordinate fisse di Milano ([08](08-interfaccia.md), "Foresta"); per la Valigia la ricerca del luogo (parte il nome scritto), le previsioni e il clima tipico delle coordinate scelte ([08](08-interfaccia.md), "Valigia").
+5. L'unica altra chiamata esterna è il meteo, da [Open-Meteo](https://open-meteo.com/): API pubblica senza chiave. Serve alla Foresta, con le sole coordinate fisse di Milano ([08](08-interfaccia.md), "Foresta").
 6. Nessun backend e nessuna Edge Function nella prima versione. L'assistente IA arriverà con una Edge Function, che custodirà la chiave del provider.
 
 ## Convivenza con Grocery sullo stesso progetto Supabase
@@ -42,7 +42,7 @@ flowchart LR
 | Linguaggio | TypeScript | |
 | UI | React 19 | |
 | Build | Vite, `base: '/Projects/'` | |
-| Routing | hash router: `#/` (Dashboard, card per progetto), `#/faccende`, `#/valigia` | niente problemi con le rotte profonde su GitHub Pages |
+| Routing | hash router: `#/` (Dashboard, card per progetto), `#/faccende` | niente problemi con le rotte profonde su GitHub Pages |
 | Stile | **Tailwind CSS**, con la palette definita nel tema | |
 | Icone | lucide-react | stesso set di disegni di Grocery (che li copia a mano in `Icona.tsx`): coerenza visiva tra le due app |
 | Markdown | react-markdown + remark-gfm + remark-breaks | |
@@ -59,7 +59,6 @@ Come in Grocery, i test coprono la **logica pura**, non i componenti:
 - ordinamento e raggruppamento della Dashboard (per progetto);
 - suggerimenti dei progetti (deduplica, maiuscole e minuscole);
 - decisione se chiedere "solo questa / tutte" al cambio di progetto;
-- voci e quantità della valigia per giorni e tipi di viaggio, validazione di viaggio e spunte letti dal database.
 
 Nessun test end-to-end. Le policy RLS si verificano a mano con la checklist in [05](05-sicurezza.md).
 

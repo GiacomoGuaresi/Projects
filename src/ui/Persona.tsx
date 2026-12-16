@@ -1,5 +1,5 @@
-// Jack e Ale nell'interfaccia: nome, sigla e colori (src/index.css), per le
-// caselle della valigia e la chip "di chi è" delle faccende.
+// Jack e Ale nell'interfaccia: nome, sigla e colori (src/index.css), per la
+// chip "di chi è" delle faccende.
 
 import type { Persona } from '../dominio/persone'
 
@@ -29,7 +29,7 @@ export function aChi(persona: Persona): string {
 }
 
 /**
- * La chip col nome, delicata come le caselle vuote della valigia: fondo chiaro
+ * La chip col nome, delicata: fondo chiaro
  * e nome nel colore della persona. `tenue` la sbiadisce (faccenda già fatta).
  */
 export function BadgePersona({ persona, tenue = false }: { persona: Persona; tenue?: boolean }) {

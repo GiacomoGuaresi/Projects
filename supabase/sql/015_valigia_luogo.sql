@@ -1,3 +1,6 @@
+-- NON RILANCIARE: dal 2026-12-16 la valigia sta nello schema `adventures`
+-- (018_valigia_da_projects.sql di Adventures). Resta come storia.
+--
 -- Projects · 015 · Dove si va, per il meteo della valigia (doc/04-modello-dati.md, doc/08-interfaccia.md).
 --
 -- Il luogo scelto nel wizard ("Dove andate?"), cercato con il geocoding di

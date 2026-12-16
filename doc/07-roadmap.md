@@ -50,6 +50,7 @@ Step piccoli e incrementali: ognuno si chiude con test verdi, build riuscita, **
 - [ ] **Faccende**: tabella `faccende` (`supabase/sql/002_faccende.sql`, da applicare a mano), card in cima alla Dashboard, pagina nel menu, eliminazione delle fatte a fine giornata
 - [ ] **Faccende ricorrenti**: tabella `ricorrenze` (`supabase/sql/003_ricorrenze.sql`, da applicare a mano), card "Ricorrenti" nella pagina Faccende, creazione automatica alla lettura
 
+- **Valigia**: dal 2026-12-16 sta in Adventures (`018_valigia_da_projects.sql` di là); i tre punti qui sotto restano come storia
 - [ ] **Valigia**: pagina `#/valigia` a wizard con la lista, giorni e tipi di viaggio, caselle per Jack e Ale
 - [ ] **Valigia condivisa**: tabelle `valigia` e `valigia_spunte` (`supabase/sql/005_valigia.sql`, da applicare a mano), sincronizzazione in tempo reale
 - [ ] **Wizard della valigia**: una domanda per schermata (bagno, escursioni, neve, estero, mezzi, cucina, serate eleganti) e animazioni nella lista (`supabase/sql/014_valigia_opzioni.sql`, da applicare a mano)

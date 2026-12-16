@@ -56,18 +56,6 @@ Legenda: ✅ confermata · 🔜 fase successiva · ❌ esclusa
 | Pagina di dettaglio o elenco progetti | ❌ |
 | Stato, date, avanzamento calcolato | ❌ |
 
-## Valigia
-
-| Funzione | Stato |
-|---|---|
-| Lista per fare la valigia, nata dalla lista di controllo di Action e ritagliata su di noi, divisa in categorie | ✅ |
-| Voci che raggruppano più cose, elencate sotto l'etichetta (portafogli, farmaci, trucchi…) | ✅ |
-| Giorni del viaggio (quantità dei vestiti) e tipi combinabili: mare, montagna, rifugio, città, campeggio | ✅ |
-| Caselle per **Jack** e **Ale**: voci di tutti e due, di uno solo o **comuni** (una casella sola) | ✅ |
-| **Wizard**: prima giorni e tipi, poi la lista; in fondo **Nuova valigia** toglie le spunte e torna all'inizio | ✅ |
-| Viaggio, passo e spunte **nel database**, sincronizzati **in tempo reale** tra i telefoni; "Nascondi prese" nel cookie di ciascuno | ✅ |
-| Voci personalizzate o liste salvate nel database | ❌ |
-
 ## Viste
 
 | Funzione | Stato |

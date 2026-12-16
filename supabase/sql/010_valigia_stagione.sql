@@ -1,3 +1,6 @@
+-- NON RILANCIARE: dal 2026-12-16 la valigia sta nello schema `adventures`
+-- (018_valigia_da_projects.sql di Adventures). Resta come storia.
+--
 -- Projects · 010 · Stagione della valigia (doc/04-modello-dati.md, doc/08-interfaccia.md).
 --
 -- La stagione del viaggio, scelta nel primo passo della valigia: insieme ai

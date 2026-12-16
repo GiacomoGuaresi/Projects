@@ -18,7 +18,6 @@ import { ModaleDiario } from './ModaleDiario'
 import { ModaleNuova } from './ModaleNuova'
 import { PaginaCestino } from './PaginaCestino'
 import { PaginaFaccende } from './PaginaFaccende'
-import { PaginaValigia } from './PaginaValigia'
 import { Pallino } from './Pallino'
 import { indirizzi, opzioniSfondo, useRotta } from './rotta'
 import { useAttivita, type StatoElenco } from './useAttivita'
@@ -189,7 +188,6 @@ export function App() {
           </ConAttivita>
         )}
         {rotta === 'faccende' && <PaginaFaccende faccende={faccende} onAvviso={mostraAvviso} />}
-        {rotta === 'valigia' && <PaginaValigia onAvviso={mostraAvviso} />}
         {rotta === 'foresta' && (
           <ConAttivita stato={stato} onRiprova={ricarica}>
             {(attivita) => <PaginaForesta attivita={attivita} arbusti={arbusti} />}

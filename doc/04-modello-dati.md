@@ -138,42 +138,6 @@ Le occorrenze saltate (app non aperta per giorni) non si recuperano: si crea una
 
 **A turno** (`di = 'turno'`): la faccenda creata è di chi ha il `turno`. Il turno **passa all'altro quando la faccenda viene fatta** (trigger `passa_turno`, anche da Nightstand) e torna indietro se la si riapre; una rifatta non lo tocca. Se si salta una volta, resta aperta la stessa faccenda, della stessa persona, e non se ne aggiunge un'altra. Cambiare chi fa una faccenda aperta ("questa volta la faccio io") cambia `faccende.di`: chi la fa passa il turno all'altro. Cambiando `di` di una ricorrenza, l'app riassegna anche la sua faccenda aperta. `013` ha unito le coppie fatte a mano "(Jack) X" / "(Ale) X" in una "X" a turno ogni metà del tempo, e trasformato gli altri prefissi in `di`.
 
-## `projects.valigia`, `projects.valigia_spunte` e `projects.valigia_extra`
-
-La valigia condivisa tra i telefoni ([08](08-interfaccia.md), "Valigia"). Le voci stanno nel codice (`src/dominio/valigia.ts`); qui solo il viaggio scelto e le caselle spuntate. Le voci aggiunte a mano per un viaggio stanno in `valigia_extra`. Script `supabase/sql/005_valigia.sql`, più `010_valigia_stagione.sql`, `011_valigia_extra.sql`, `014_valigia_opzioni.sql` e `015_valigia_luogo.sql`.
-
-`valigia`: **una riga sola** (creata dallo script), si legge e si modifica soltanto.
-
-| Campo | Tipo | Vincoli / default | Note |
-|---|---|---|---|
-| id | boolean | PK, default `true`, sempre `true` | garantisce la riga unica |
-| giorni | smallint | 1–30, default 7 | |
-| tipi | text[] | NOT NULL, default `{}` | `mare`, `montagna`, `rifugio`, `citta`, `campeggio`; l'app ignora quelli che non conosce |
-| stagione | text | `primavera`, `estate`, `autunno`, `inverno` o NULL | NULL finché nessuno la sceglie: l'app usa la stagione di oggi |
-| opzioni | text[] | NOT NULL, default `{}` | le risposte accese del wizard: `bagno`, `escursioni`, `estero`, `auto`, `aereo`, `treno`, `cucina`, `elegante`, `sci`; l'app ignora quelle che non conosce. "Nuova valigia" le lascia |
-| luogo | text | 1–120 caratteri o NULL | dove si va, il nome scelto dalla ricerca di Open-Meteo; serve solo per il meteo. "Nuova valigia" lo svuota |
-| lat, lon | double precision | −90…90, −180…180 o NULL | le coordinate del luogo; `luogo`, `lat` e `lon` sono o tutti pieni o tutti NULL |
-| in_lista | boolean | NOT NULL, default `false` | passo del wizard: `false` scelta del viaggio, `true` lista |
-| modificata_il | timestamptz | trigger | |
-
-`valigia_spunte`: una riga per **casella spuntata**; spuntare inserisce, togliere la spunta elimina, così due telefoni che spuntano insieme non si sovrascrivono.
-
-| Campo | Tipo | Vincoli / default | Note |
-|---|---|---|---|
-| chiave | text | PK, `^[a-z0-9-]+(_[ja])?$` | l'id della voce per le comuni, `id_j` / `id_a` per Jack e Ale (`extra-<id>` per le voci aggiunte); l'app ignora quelle di voci che non ci sono più |
-| presa_il | timestamptz | default `now()` | |
-
-`valigia_extra`: una riga per **voce aggiunta a mano**, valida solo per questa valigia: "Nuova valigia" le cancella. Si aggiunge e si toglie, non si modifica; togliendola l'app toglie anche le sue spunte.
-
-| Campo | Tipo | Vincoli / default | Note |
-|---|---|---|---|
-| id | bigint | PK, identity | nelle spunte diventa `extra-<id>` |
-| etichetta | text | 1–80 caratteri, senza spazi in testa e in coda | |
-| di | text | `entrambi`, `jack`, `ale`, `comune`; default `entrambi` | di chi è, come le voci del catalogo |
-| creata_il | timestamptz | default `now()` | |
-
-Le tre tabelle sono nella pubblicazione **`supabase_realtime`**: i telefoni aperti ricevono subito spunte, voci aggiunte e cambi di viaggio.
-
 ## `projects.contatori`
 
 I conti che non hanno bisogno di uno storico. Per ora uno solo, `faccende_fatte`: gli **arbusti della Foresta** ([08](08-interfaccia.md), "Foresta"). Le faccende fatte si eliminano a fine giornata, quindi non si possono contare dopo: le conta un trigger mentre succede. Script `supabase/sql/006_foresta.sql`, che parte dalle faccende spuntate al momento.
@@ -195,7 +159,6 @@ Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminar
 | Funzione | Cosa fa |
 |---|---|
 | `projects.rinomina_progetto(vecchio text, nuovo text)` | aggiorna `progetto` su **tutte** le attività (completate comprese) il cui progetto corrisponde a `vecchio`, senza distinzione di maiuscole e minuscole. Una sola istruzione, quindi tutto o niente. `security invoker`, eseguibile solo da `authenticated`. Se `nuovo` coincide con un progetto esistente, i due progetti si uniscono. |
-| `projects.nuova_valigia()` | toglie tutte le spunte e cancella le voci aggiunte e riporta la valigia alla scelta del viaggio (`in_lista = false`) con la stagione di oggi (`stagione = null`) e senza luogo, in una sola chiamata. `security invoker`, eseguibile solo da `authenticated`. |
 
 ## Regole nel database (trigger)
 
@@ -204,7 +167,7 @@ Il conto è **approssimato per scelta**: togliere la spunta lo abbassa, eliminar
 | insert/update di `attivita` con `stato = 'completo'` | `avanzamento = 100`; `completata_il = now()` se prima non era completa |
 | update di `attivita` da `completo` a un altro stato | `completata_il = NULL`; l'avanzamento resta modificabile a mano |
 | insert/update di `attivita` | `progetto`: spazi rimossi, stringa vuota → NULL |
-| update di `attivita`, `voci_diario` o `valigia` | `modificata_il = now()`; per `attivita` solo se cambia qualcosa oltre a `eliminata_il` |
+| update di `attivita` o `voci_diario` | `modificata_il = now()`; per `attivita` solo se cambia qualcosa oltre a `eliminata_il` |
 | update di `faccende` da non fatta a fatta (o viceversa) | `contatori.faccende_fatte` +1 (o −1, mai sotto zero) |
 | update di `faccende` già fatta con `completata_il` più recente (rifatta) | `contatori.faccende_fatte` +1 |
 | update di `faccende` con `di` da non fatta a fatta (o viceversa), di una ricorrenza a turno | `ricorrenze.turno` all'altra persona (o di nuovo a `di`) |
